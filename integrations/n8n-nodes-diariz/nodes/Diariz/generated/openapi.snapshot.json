@@ -5488,6 +5488,12 @@
       },
       "UpdateUserProfileRequest": {
         "properties": {
+          "aiOutputLanguage": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "companyDescription": {
             "type": [
               "null",
@@ -5725,6 +5731,12 @@
       },
       "UserProfileDto": {
         "properties": {
+          "aiOutputLanguage": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "anyCalendar": {
             "default": false,
             "type": "boolean"

@@ -727,5 +727,8 @@
   "transcriptionLanguageAuto": "- Detecter automatiquement -",
   "transcriptionLanguageHint": "La langue habituellement parlee dans vos enregistrements. La detection par enregistrement peut echouer si le debut est silencieux. Chaque enregistrement peut toujours la remplacer.",
   "processingHeading": "Étapes IA après la transcription",
-  "processingBody": "Ce qui s'exécute une fois un nouvel enregistrement transcrit, sauf si vous choisissez autrement dans le menu IA de l'enregistreur. S'applique aussi aux enregistrements de l'application de bureau, du calendrier et de l'API. Sans résumé, les nouveaux enregistrements ne sont pas non plus nommés automatiquement. Vous pouvez lancer n'importe quelle étape plus tard avec Régénérer l'IA sur l'enregistrement."
+  "processingBody": "Ce qui s'exécute une fois un nouvel enregistrement transcrit, sauf si vous choisissez autrement dans le menu IA de l'enregistreur. S'applique aussi aux enregistrements de l'application de bureau, du calendrier et de l'API. Sans résumé, les nouveaux enregistrements ne sont pas non plus nommés automatiquement. Vous pouvez lancer n'importe quelle étape plus tard avec Régénérer l'IA sur l'enregistrement.",
+  "aiOutputLanguage": "Langue du contenu IA",
+  "aiOutputLanguageAuto": "Laisser le modèle décider",
+  "aiOutputLanguageHint": "La langue dans laquelle sont rédigés les résumés et titres, les comptes rendus, les actions, les tags et les formules, quelle que soit la langue parlée. Le chat, les traductions et le texte des captures ne sont pas concernés."
 }

@@ -2223,6 +2223,9 @@ namespace Diariz.Domain.Migrations
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("AiOutputLanguage")
+                        .HasColumnType("text");
+
                     b.Property<bool>("AutoMergeSpeakerSegments")
                         .HasColumnType("boolean");
 

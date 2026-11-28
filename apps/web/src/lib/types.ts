@@ -969,6 +969,8 @@ export interface UserProfile {
   uiLanguage: string | null;
   /// Default spoken language for new recordings (BCP-47), or null to detect it per recording.
   transcriptionLanguage: string | null;
+  /// Language the AI writes summaries, minutes, actions, tags and formulas in; null = leave it to the model.
+  aiOutputLanguage: string | null;
   googleConnected: boolean; // account is linked to a Google identity
   googleCalendar: boolean; // user granted Google Calendar read access
   /// Any calendar connected - Google, an .ics feed, or a desktop Outlook device - by the server's own rule.
@@ -1212,6 +1214,8 @@ export interface UpdateUserProfile {
   nativeLanguage: string | null;
   uiLanguage: string | null;
   transcriptionLanguage: string | null;
+  /// Language the AI writes summaries, minutes, actions, tags and formulas in; null = leave it to the model.
+  aiOutputLanguage: string | null;
   jobTitle: string | null;
   companyName: string | null;
   jobDescription: string | null;

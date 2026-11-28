@@ -9,6 +9,19 @@ import type { Release } from "./types";
 /// safety net rather than the trigger; the historical epochs average 16.
 export const RECENT: Release[] = [
   {
+    version: "0.279.0",
+    date: "2026-11-28",
+    pr: 4,
+    fork: true,
+    headline: "Choose the language the AI writes your summaries, minutes, actions and tags in",
+    summary:
+      "Nothing told the AI which language to write in, so it chose for itself - and a local model given an Italian meeting would often answer in English, sometimes in a different language for the summary than for the minutes or the tags.\n\nYour profile now has a **Language of AI content** setting next to your other languages. Choose one and summaries and titles, meeting minutes, action items, tags, folder summaries and formulas are written in it, whatever language the meeting was held in. Names, acronyms and technical terms are kept as they are, and so is any structure a prompt asks for, so nothing that reads the results breaks.\n\nLeave it on Let the model decide, the default, and nothing changes: no instruction is added to any prompt. Chat, translations and screenshot text are not affected, since each already has its own idea of the right language. The setting applies to what is generated from then on; Regenerate AI rewrites an existing recording in the new language.",
+    added: [
+      "Profile > Language of AI content: one language for summaries and titles, meeting minutes, action items, tags, folder summaries and formulas",
+      "aiOutputLanguage on the profile endpoint",
+    ],
+  },
+  {
     version: "0.278.0",
     date: "2026-11-28",
     pr: 3,

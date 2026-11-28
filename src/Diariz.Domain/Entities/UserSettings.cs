@@ -33,6 +33,12 @@ public class UserSettings
     /// that is not their own.</summary>
     public string? TranscriptionLanguage { get; set; }
 
+    /// <summary>The language the AI writes this user's recording content in - summaries and titles, minutes,
+    /// action items, tags, folder summaries and formulas (BCP-47, from the supported list). Null = say nothing
+    /// and let the model choose, as before the setting existed. Chat, translation and OCR are unaffected:
+    /// each has its own idea of the right language. Applied by <c>LlmOutputLanguageHandler</c>.</summary>
+    public string? AiOutputLanguage { get; set; }
+
     /// <summary>Google OAuth refresh token (offline access to the user's Calendar), encrypted at rest —
     /// never returned to clients. Null = the user hasn't connected Google data access.</summary>
     public string? GoogleRefreshTokenEncrypted { get; set; }

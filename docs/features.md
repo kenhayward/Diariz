@@ -662,6 +662,12 @@ model configured; voiceprints always run. Turning the summary off also means a n
 automatically. A step skipped at the time can be run later with **Regenerate AI**. Upload and live-begin accept the
 five as optional fields (`autoGenerateSummary`, `autoGenerateMinutes`, `autoExtractActions`, `autoExtractTags`,
 `autoGenerateEmbeddings`).
+- **Language of AI content.** A profile setting chooses the language the AI writes summaries and titles, meeting
+minutes, action items, tags, folder summaries and formulas in, whatever language the meeting was held in - so a local
+model that drifts into English on an Italian meeting stays in Italian, and all the steps agree. Names, acronyms and any
+structure a prompt requires are kept as they are. Not set (the default), nothing is added to any prompt. Chat,
+translations and screenshot text are not affected. It applies to content generated from then on; **Regenerate AI**
+rewrites an existing recording in the new language.
 - **Meeting types: minutes are a formula.** A **meeting type** is *presentation and selection* — a name, group,
 icon, colour, and the **framing** you give the model ("this is a customer call; keep it suitable to send back to
 them"). It carries **no prompts of its own**: it names the **formula** whose template generates the minutes, plus

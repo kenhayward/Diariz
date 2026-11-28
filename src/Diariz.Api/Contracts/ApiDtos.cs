@@ -882,7 +882,10 @@ public record UserProfileDto(
     /// feed, or an enabled desktop Outlook device - by the same rule the calendar-match and calendar-link
     /// endpoints apply. This, not <paramref name="GoogleCalendar"/>, is what decides whether meetings can be
     /// suggested and linked; <paramref name="GoogleCalendar"/> describes the Google grant alone.</summary>
-    bool AnyCalendar = false);
+    bool AnyCalendar = false,
+    /// <summary>The language the AI writes summaries, minutes, action items, tags and formulas in (BCP-47), or
+    /// null to leave it to the model.</summary>
+    string? AiOutputLanguage = null);
 
 /// <summary>A user's platform permissions, expanded into booleans so the client never does bit arithmetic.</summary>
 public record PermissionsDto(
@@ -922,7 +925,9 @@ public record UpdateUserProfileRequest(
     string? JobTitle = null, string? CompanyName = null, string? JobDescription = null,
     string? CompanyDescription = null, string? LinkedIn = null, string? Theme = null,
     /// <summary>Default spoken language for new recordings (BCP-47); blank = auto-detect.</summary>
-    string? TranscriptionLanguage = null);
+    string? TranscriptionLanguage = null,
+    /// <summary>Language the AI writes recording content in (BCP-47); blank = leave it to the model.</summary>
+    string? AiOutputLanguage = null);
 
 /// <summary>Translate a transcript (or one segment) into <see cref="Language"/> (BCP-47). When null, the
 /// caller's saved native language is used; 400 if neither is set.</summary>

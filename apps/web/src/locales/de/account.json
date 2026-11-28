@@ -727,5 +727,8 @@
   "transcriptionLanguageAuto": "- Automatisch erkennen -",
   "transcriptionLanguageHint": "Die Sprache, in der Ihre Aufnahmen ublicherweise gesprochen werden. Die Erkennung pro Aufnahme kann bei leisem Beginn fehlgehen. Jede Aufnahme kann dies weiterhin uberschreiben.",
   "processingHeading": "KI-Schritte nach der Transkription",
-  "processingBody": "Was nach der Transkription einer neuen Aufnahme ausgeführt wird, sofern Sie im KI-Menü des Rekorders nichts anderes wählen. Gilt auch für Aufnahmen aus der Desktop-App, aus Kalenderterminen und über die API. Ohne Zusammenfassung erhalten neue Aufnahmen auch keinen automatischen Namen. Jeden Schritt können Sie später mit KI neu erstellen an der Aufnahme ausführen."
+  "processingBody": "Was nach der Transkription einer neuen Aufnahme ausgeführt wird, sofern Sie im KI-Menü des Rekorders nichts anderes wählen. Gilt auch für Aufnahmen aus der Desktop-App, aus Kalenderterminen und über die API. Ohne Zusammenfassung erhalten neue Aufnahmen auch keinen automatischen Namen. Jeden Schritt können Sie später mit KI neu erstellen an der Aufnahme ausführen.",
+  "aiOutputLanguage": "Sprache der KI-Inhalte",
+  "aiOutputLanguageAuto": "Dem Modell überlassen",
+  "aiOutputLanguageHint": "Die Sprache, in der Zusammenfassungen und Titel, Besprechungsprotokolle, Aktionspunkte, Tags und Formeln geschrieben werden, unabhängig von der gesprochenen Sprache. Chat, Übersetzungen und Screenshot-Text sind nicht betroffen."
 }

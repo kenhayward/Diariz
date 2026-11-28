@@ -552,6 +552,12 @@ created - from the upload form or `BeginLiveRecordingRequest`, each omitted one 
 
 ## LLM-powered features (all via an OpenAI-compatible endpoint)
 
+**Output language.** `LlmOutputLanguageHandler`, in every `AddLlmClient` pipeline (after `LongLetterRunHandler`,
+outside the retry and telemetry), appends an output-language instruction to the system message of calls whose
+`LlmCallScope` kind is Summarize, SectionSummary, MeetingMinutes, SectionMinutes, MeetingTypeMinutes,
+ExtractActions, Tags or FormulaRun, when the scope's user has `UserSettings.AiOutputLanguage` set
+(`OutputLanguageResolver`, one read per call). Any other call, or a user with none set, is sent unchanged.
+
 ### Truncation (0.222.0)
 
 `LlmTelemetryHandler` records the model's `finish_reason` alongside the token counts, from both response

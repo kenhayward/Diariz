@@ -727,5 +727,8 @@
   "transcriptionLanguageAuto": "- Detect automatically -",
   "transcriptionLanguageHint": "The language your recordings are usually spoken in. Detecting it per recording can go wrong on a quiet opening. Each recording can still override this.",
   "processingHeading": "AI steps after transcription",
-  "processingBody": "What runs once a new recording is transcribed, unless you choose differently in the recorder's AI menu. Also used for recordings from the desktop app, calendar joins and the API. Turning off the summary also stops new recordings being named automatically. You can run any step later with Regenerate AI on the recording."
+  "processingBody": "What runs once a new recording is transcribed, unless you choose differently in the recorder's AI menu. Also used for recordings from the desktop app, calendar joins and the API. Turning off the summary also stops new recordings being named automatically. You can run any step later with Regenerate AI on the recording.",
+  "aiOutputLanguage": "Language of AI content",
+  "aiOutputLanguageAuto": "Let the model decide",
+  "aiOutputLanguageHint": "The language summaries and titles, meeting minutes, action items, tags and formulas are written in, whatever language was spoken. Chat, translations and screenshot text are not affected."
 }

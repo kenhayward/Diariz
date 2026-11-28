@@ -114,6 +114,39 @@ public class UserProfileControllerTests
         Assert.Equal("de", (await host.Db.UserSettings.FindAsync(userId))!.TranscriptionLanguage);
     }
 
+    // ---- Language of AI content (summaries, minutes, actions, tags, formulas) ----
+
+    [Fact]
+    public async Task Profile_round_trips_the_ai_output_language()
+    {
+        using var host = new IdentityTestHost();
+        var sut = await BuildAsync(host);
+
+        await sut.Update(new UpdateUserProfileRequest(null, null, null, AiOutputLanguage: "it"));
+
+        Assert.Equal("it", (await sut.Get()).Value!.AiOutputLanguage);
+    }
+
+    [Fact]
+    public async Task Profile_reports_no_ai_output_language_until_one_is_chosen()
+    {
+        using var host = new IdentityTestHost();
+        var sut = await BuildAsync(host);
+
+        Assert.Null((await sut.Get()).Value!.AiOutputLanguage);
+    }
+
+    [Fact]
+    public async Task Update_rejects_an_unsupported_ai_output_language()
+    {
+        using var host = new IdentityTestHost();
+        var sut = await BuildAsync(host);
+
+        var res = await sut.Update(new UpdateUserProfileRequest(null, null, null, AiOutputLanguage: "cy"));
+
+        Assert.IsType<BadRequestObjectResult>(res.Result);
+    }
+
     [Fact]
     public async Task Profile_reports_the_default_transcription_language()
     {

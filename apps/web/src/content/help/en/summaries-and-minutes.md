@@ -53,6 +53,14 @@ minutes, the action items, the tags, and the search index used by chat. You choo
 
 A step only runs if its AI model is set up. Skipped a step you now want? Use **Regenerate AI...** below.
 
+## The language the AI writes in
+
+Set **Language of AI content** in your profile to have summaries and titles, meeting minutes, action items, tags
+and formulas written in that language, whatever language the meeting was held in. Names and acronyms stay as
+they are. Leave it on **Let the model decide** to keep things as they were. It applies to what is generated from
+then on: use **Regenerate AI...** to rewrite an existing recording in the new language. Chat and translations
+are not affected.
+
 ## Re-running AI steps on a recording
 
 **Regenerate AI...** on a recording you own re-runs any of the summary, the meeting minutes, the action

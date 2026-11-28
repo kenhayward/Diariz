@@ -61,6 +61,31 @@ describe("ProfileSection transcription language", () => {
     );
   });
 
+  // One language for everything the AI writes about a recording, so an Italian meeting summarised by a model
+  // that defaults to English still reads in Italian.
+  it("saves the chosen language of AI content", async () => {
+    renderSection();
+    const aiPicker = () => screen.getByRole("combobox", { name: "Language of AI content" }) as HTMLSelectElement;
+    await waitFor(() => expect(aiPicker().options.length).toBeGreaterThan(1));
+
+    expect(aiPicker().value).toBe("");
+    fireEvent.change(aiPicker(), { target: { value: "de" } });
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+
+    await waitFor(() =>
+      expect(api.updateProfile).toHaveBeenCalledWith(expect.objectContaining({ aiOutputLanguage: "de" })),
+    );
+  });
+
+  it("shows the saved language of AI content", async () => {
+    (api.getProfile as ReturnType<typeof vi.fn>).mockResolvedValue({ ...PROFILE, aiOutputLanguage: "de" });
+    renderSection();
+
+    await waitFor(() =>
+      expect((screen.getByRole("combobox", { name: "Language of AI content" }) as HTMLSelectElement).value).toBe("de"),
+    );
+  });
+
   it("shows the saved language when the profile has one", async () => {
     (api.getProfile as ReturnType<typeof vi.fn>).mockResolvedValue({ ...PROFILE, transcriptionLanguage: "de" });
     renderSection();
