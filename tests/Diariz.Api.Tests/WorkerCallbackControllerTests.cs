@@ -493,4 +493,155 @@ public class WorkerCallbackControllerTests
         Assert.Equal("Hello\nWorld", seg.EffectiveText);
         Assert.Equal("SPEAKER_00", seg.SpeakerLabel); // the first label of the run is kept
     }
+
+    // ---- Per-recording AI processing options (Recording.Auto*) ----
+    // Every flag defaults to true, which is what the tests above run with: they pin that a recording nobody
+    // opted out on is processed exactly as before. These pin what each flag switches off.
+
+    private static async Task<(Guid recordingId, Guid transcriptionId)> SeedQueuedRecordingWith(
+        DiarizDbContext db, Action<Recording> configure)
+    {
+        var rec = new Recording { Id = Guid.NewGuid(), UserId = Guid.NewGuid(), Status = RecordingStatus.Queued };
+        configure(rec);
+        var tr = new Transcription { Id = Guid.NewGuid(), RecordingId = rec.Id, Model = "whisperx-large-v3", Version = 1 };
+        db.Recordings.Add(rec);
+        db.Transcriptions.Add(tr);
+        await db.SaveChangesAsync();
+        return (rec.Id, tr.Id);
+    }
+
+    private static void AllOff(Recording r)
+    {
+        r.AutoGenerateSummary = false;
+        r.AutoGenerateMinutes = false;
+        r.AutoExtractActions = false;
+        r.AutoExtractTags = false;
+        r.AutoGenerateEmbeddings = false;
+    }
+
+    private static Task ResultHello(WorkerCallbackController controller, Guid transcriptionId) =>
+        controller.Result(new TranscriptionResult(transcriptionId, "en",
+            [new SegmentResult("SPEAKER_00", 0, 30000, "Hello")]));
+
+    [Fact]
+    public void NewRecording_DefaultsEveryProcessingFlagOn()
+    {
+        var rec = new Recording();
+        Assert.True(rec.AutoGenerateSummary);
+        Assert.True(rec.AutoGenerateMinutes);
+        Assert.True(rec.AutoExtractActions);
+        Assert.True(rec.AutoExtractTags);
+        Assert.True(rec.AutoGenerateEmbeddings);
+    }
+
+    [Fact]
+    public async Task Result_WithEveryProcessingFlagOff_StaysTranscribed_AndEnqueuesNoAiJob()
+    {
+        var (controller, db, _, queue) = BuildEx(Secret, summarizationEnabled: true);
+        var (recordingId, transcriptionId) = await SeedQueuedRecordingWith(db, AllOff);
+
+        await ResultHello(controller, transcriptionId);
+
+        Assert.Equal(RecordingStatus.Transcribed, (await db.Recordings.FindAsync(recordingId))!.Status);
+        Assert.Empty(queue.SummarizationEnqueued);
+        Assert.Empty(queue.ActionsEnqueued);
+        Assert.Empty(queue.MeetingMinutesEnqueued);
+        Assert.Empty(queue.TagsEnqueued);
+        Assert.Empty(queue.EmbeddingEnqueued);
+    }
+
+    [Fact]
+    public async Task Result_WithDefaults_EnqueuesEmbeddings_AndActionsChainTheMinutes()
+    {
+        var (controller, db, _, queue) = BuildEx(Secret, summarizationEnabled: true);
+        var (_, transcriptionId) = await SeedQueuedRecording(db, Guid.NewGuid());
+
+        await ResultHello(controller, transcriptionId);
+
+        Assert.True(Assert.Single(queue.ActionsEnqueued).RunMinutesAfterActions);
+        Assert.Single(queue.EmbeddingEnqueued);
+    }
+
+    [Fact]
+    public async Task Result_WithOnlySummaryOn_SummarisesAndNothingElse()
+    {
+        var (controller, db, _, queue) = BuildEx(Secret, summarizationEnabled: true);
+        var (recordingId, transcriptionId) = await SeedQueuedRecordingWith(db, r => { AllOff(r); r.AutoGenerateSummary = true; });
+
+        await ResultHello(controller, transcriptionId);
+
+        Assert.Equal(RecordingStatus.Summarizing, (await db.Recordings.FindAsync(recordingId))!.Status);
+        Assert.Single(queue.SummarizationEnqueued);
+        Assert.Empty(queue.ActionsEnqueued);
+        Assert.Empty(queue.MeetingMinutesEnqueued);
+        Assert.Empty(queue.TagsEnqueued);
+        Assert.Empty(queue.EmbeddingEnqueued);
+    }
+
+    [Fact]
+    public async Task Result_WithOnlyTagsOn_ExtractsTagsWithoutSummarising()
+    {
+        var (controller, db, _, queue) = BuildEx(Secret, summarizationEnabled: true);
+        var (recordingId, transcriptionId) = await SeedQueuedRecordingWith(db, r => { AllOff(r); r.AutoExtractTags = true; });
+
+        await ResultHello(controller, transcriptionId);
+
+        // Tags do not own the recording status: without a summary it settles on Transcribed.
+        Assert.Equal(RecordingStatus.Transcribed, (await db.Recordings.FindAsync(recordingId))!.Status);
+        Assert.Single(queue.TagsEnqueued);
+        Assert.Empty(queue.SummarizationEnqueued);
+        Assert.Empty(queue.ActionsEnqueued);
+    }
+
+    [Fact]
+    public async Task Result_WithActionsButNotMinutes_ExtractsActionsWithoutChainingMinutes()
+    {
+        var (controller, db, _, queue) = BuildEx(Secret, summarizationEnabled: true);
+        var (_, transcriptionId) = await SeedQueuedRecordingWith(db, r => { AllOff(r); r.AutoExtractActions = true; });
+
+        await ResultHello(controller, transcriptionId);
+
+        Assert.False(Assert.Single(queue.ActionsEnqueued).RunMinutesAfterActions);
+        Assert.Empty(queue.MeetingMinutesEnqueued);
+    }
+
+    [Fact]
+    public async Task Result_WithMinutesButNotActions_EnqueuesTheMinutesDirectly()
+    {
+        var (controller, db, _, queue) = BuildEx(Secret, summarizationEnabled: true);
+        var (recordingId, transcriptionId) = await SeedQueuedRecordingWith(db, r => { AllOff(r); r.AutoGenerateMinutes = true; });
+
+        await ResultHello(controller, transcriptionId);
+
+        // No actions job to chain them, so the callback queues the minutes itself.
+        Assert.Empty(queue.ActionsEnqueued);
+        var job = Assert.Single(queue.MeetingMinutesEnqueued);
+        Assert.Equal(recordingId, job.RecordingId);
+        Assert.Equal(transcriptionId, job.TranscriptionId);
+    }
+
+    [Fact]
+    public async Task Result_WithMinutesOn_ButNoSummarisationModel_DoesNotEnqueueTheMinutes()
+    {
+        var (controller, db, _, queue) = BuildEx(Secret, summarizationEnabled: false);
+        var (_, transcriptionId) = await SeedQueuedRecordingWith(db, r => { AllOff(r); r.AutoGenerateMinutes = true; });
+
+        await ResultHello(controller, transcriptionId);
+
+        Assert.Empty(queue.MeetingMinutesEnqueued);
+    }
+
+    [Fact]
+    public async Task Result_WithEmbeddingsOff_DoesNotIndexTheTranscript()
+    {
+        var (controller, db, _, queue) = BuildEx(Secret, summarizationEnabled: true);
+        var (_, transcriptionId) = await SeedQueuedRecordingWith(db, r => r.AutoGenerateEmbeddings = false);
+
+        await ResultHello(controller, transcriptionId);
+
+        Assert.Empty(queue.EmbeddingEnqueued);
+        // The other steps are unaffected.
+        Assert.Single(queue.SummarizationEnqueued);
+        Assert.Single(queue.TagsEnqueued);
+    }
 }

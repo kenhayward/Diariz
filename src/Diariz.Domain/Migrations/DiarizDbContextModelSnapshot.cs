@@ -1307,6 +1307,31 @@ namespace Diariz.Domain.Migrations
                     b.Property<DateTimeOffset?>("AudioProtectedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("AutoExtractActions")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("AutoExtractTags")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("AutoGenerateEmbeddings")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("AutoGenerateMinutes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("AutoGenerateSummary")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
                     b.Property<string>("BlobKey")
                         .IsRequired()
                         .HasColumnType("text");
@@ -2198,6 +2223,9 @@ namespace Diariz.Domain.Migrations
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("AiOutputLanguage")
+                        .HasColumnType("text");
+
                     b.Property<bool>("AutoMergeSpeakerSegments")
                         .HasColumnType("boolean");
 
@@ -2232,6 +2260,31 @@ namespace Diariz.Domain.Migrations
                     b.Property<string>("CompanyName")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
+
+                    b.Property<bool>("DefaultAutoExtractActions")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("DefaultAutoExtractTags")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("DefaultAutoGenerateEmbeddings")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("DefaultAutoGenerateMinutes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("DefaultAutoGenerateSummary")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
 
                     b.Property<bool>("GoogleCalendarGranted")
                         .ValueGeneratedOnAdd()

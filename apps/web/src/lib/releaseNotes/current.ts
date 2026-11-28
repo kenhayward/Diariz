@@ -9,6 +9,64 @@ import type { Release } from "./types";
 /// safety net rather than the trigger; the historical epochs average 16.
 export const RECENT: Release[] = [
   {
+    version: "0.279.0",
+    date: "2026-11-28",
+    pr: 4,
+    fork: true,
+    headline: "Choose the language the AI writes your summaries, minutes, actions and tags in",
+    summary:
+      "Nothing told the AI which language to write in, so it chose for itself - and a local model given an Italian meeting would often answer in English, sometimes in a different language for the summary than for the minutes or the tags.\n\nYour profile now has a **Language of AI content** setting next to your other languages. Choose one and summaries and titles, meeting minutes, action items, tags, folder summaries and formulas are written in it, whatever language the meeting was held in. Names, acronyms and technical terms are kept as they are, and so is any structure a prompt asks for, so nothing that reads the results breaks.\n\nLeave it on Let the model decide, the default, and nothing changes: no instruction is added to any prompt. Chat, translations and screenshot text are not affected, since each already has its own idea of the right language. The setting applies to what is generated from then on; Regenerate AI rewrites an existing recording in the new language.",
+    added: [
+      "Profile > Language of AI content: one language for summaries and titles, meeting minutes, action items, tags, folder summaries and formulas",
+      "aiOutputLanguage on the profile endpoint",
+    ],
+  },
+  {
+    version: "0.278.0",
+    date: "2026-11-28",
+    pr: 3,
+    fork: true,
+    headline: "Choose which AI steps run on each recording, with your own defaults",
+    summary:
+      "Until now every transcribed recording went straight on to a summary, meeting minutes, action items, tags and the search index, whenever an AI model was set up. On a slow or local model that is minutes of work for each recording, most of which may never be read. Now you choose.\n\nThe recorder has an **AI** menu next to Record listing the five steps, with a count of how many will run. Untick the ones a recording does not need before you start; the choice is locked while recording, so the take keeps what it began with, and it also applies to files uploaded from the recorder. The menu starts from your defaults in **Settings > Recordings > AI steps after transcription**, so you set your usual choice once rather than before every meeting.\n\nNothing changes until you change it. The defaults are all on, recordings made before this release keep every step (re-transcriptions included), and everything that creates a recording without asking - the desktop app, a calendar join, the REST API, MCP and n8n - follows your defaults. Turning the summary off also means a new recording is not named automatically. A step you skipped can be run later with Regenerate AI.",
+    added: [
+      "An AI menu in the recorder to pick which of the summary, meeting minutes, action items, tags and search index run after transcription, locked while recording",
+      "Settings > Recordings > AI steps after transcription: your default for every new recording, all on until you change it",
+      "Optional autoGenerateSummary, autoGenerateMinutes, autoExtractActions, autoExtractTags and autoGenerateEmbeddings on upload and live-begin; each one omitted takes your default",
+    ],
+    changed: [
+      "The steps after transcription run only when the recording asks for them as well as when their model is set up; with everything on, exactly as before",
+    ],
+  },
+  {
+    version: "0.277.1",
+    date: "2026-11-28",
+    pr: 2,
+    fork: true,
+    headline: "This build is the Filcronet fork: source and release links point at it",
+    summary:
+      "Diariz here runs from the Filcronet fork of the project, and from now on that is where its changes are made. The About box's source link now opens the fork, which is the code actually running, rather than the project it was forked from. On the release notes, releases made before the fork still link to their original pull requests, and releases made on the fork link to the fork's own, which are numbered from 1 again. Nothing else changes.",
+    changed: [
+      "The About box links to the fork's source code",
+      "Release notes link each release to the pull request where it was made: the original project's for earlier releases, the fork's for releases made on the fork",
+    ],
+  },
+  {
+    version: "0.277.0",
+    date: "2026-11-09",
+    pr: 882,
+    headline: "Re-run any AI step on a recording without transcribing it again",
+    summary:
+      "A new Regenerate AI... button on a recording you own re-runs the AI steps you pick - the summary, the meeting minutes, the action items, the tags and the search index - on the transcript you already have. The audio is not transcribed again, so it costs one model call per step instead of a full pass through the GPU. That makes it the cheap way to refresh a recording after changing your model or your prompts, or to fill in a step that failed the first time, one step at a time.\n\nYour own work is protected. A summary or set of minutes you edited by hand is only replaced if you tick a box saying so; without it the request is turned down and nothing changes. Re-extracting action items works like the existing Extract button: actions you pinned are kept and the rest are replaced, rather than a reworded copy of every action being added on top. Asked together with the minutes, the minutes are regenerated after the actions so their action table lists the new set.\n\nIf the server cannot queue the work - a brief hiccup in the job queue, say - you are told so, and anything that was not queued is left exactly as it was: a recording is never left stuck on Summarising, and a hand-edited summary never loses its protection. The same operation is available to integrations as POST /api/recordings/{id}/process-ai, and in the n8n node.",
+    added: [
+      "Regenerate AI... on a recording you own: re-run the summary, meeting minutes, action items, tags or search index on the existing transcript, any combination, without transcribing the audio again",
+      "POST /api/recordings/{id}/process-ai, the same operation for the REST API, and a matching operation in the n8n community node",
+    ],
+    changed: [
+      "Re-extracting action items from Regenerate AI replaces the unpinned actions and keeps the pinned ones, the same as the Extract button, instead of adding a reworded duplicate of each",
+    ],
+  },
+  {
     version: "0.276.8",
     date: "2026-11-09",
     pr: 880,

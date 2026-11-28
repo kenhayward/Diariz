@@ -87,7 +87,8 @@ public class UserProfileController : ControllerBase
                 // Same rule as PersonDto: an embedding or any sample counts as having a voiceprint.
                 HasVoiceprint: person.Embedding is not null || person.SampleCount > 0,
                 person.SampleCount, person.VoiceprintOptOut),
-            AnyCalendar: await CalendarSources.AnyAsync(_db, UserId));
+            AnyCalendar: await CalendarSources.AnyAsync(_db, UserId),
+            AiOutputLanguage: s?.AiOutputLanguage);
     }
 
     [HttpPut]
@@ -113,6 +114,9 @@ public class UserProfileController : ControllerBase
             return BadRequest("Unknown UI language.");
         if (transcription is not null && !SupportedLanguages.IsSupported(transcription))
             return BadRequest("Unknown transcription language.");
+        var aiOutput = Blank(req.AiOutputLanguage);
+        if (aiOutput is not null && !SupportedLanguages.IsSupported(aiOutput))
+            return BadRequest("Unknown AI output language.");
 
         user.FullName = Blank(req.FullName);
         await _users.UpdateAsync(user);
@@ -135,6 +139,7 @@ public class UserProfileController : ControllerBase
         s.NativeLanguage = native;
         s.UiLanguage = ui;
         s.TranscriptionLanguage = transcription;
+        s.AiOutputLanguage = aiOutput;
         s.JobTitle = Blank(req.JobTitle);
         s.CompanyName = Blank(req.CompanyName);
         s.JobDescription = Blank(req.JobDescription);

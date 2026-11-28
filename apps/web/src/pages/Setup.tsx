@@ -70,6 +70,7 @@ export default function Setup() {
             // language, and plenty of people record meetings in another one. Detection stays the default
             // until the user picks a transcription language in Preferences.
             transcriptionLanguage: null,
+        aiOutputLanguage: null,
             jobTitle: null,
             companyName: null,
             jobDescription: null,

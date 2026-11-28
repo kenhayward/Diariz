@@ -41,7 +41,8 @@ vi.mock("../lib/pendingScreenshots", () => ({
   setPendingScreenshotServerId: vi.fn().mockResolvedValue(undefined),
   clearPendingScreenshots: vi.fn().mockResolvedValue(undefined),
 }));
-vi.mock("../lib/uploadContext", () => ({ useUpload: () => ({ uploadFiles: vi.fn() }) }));
+const uploadFiles = vi.fn();
+vi.mock("../lib/uploadContext", () => ({ useUpload: () => ({ uploadFiles }) }));
 const setStatus = vi.fn();
 vi.mock("../lib/status", () => ({ useStatus: () => ({ status: null, setStatus }) }));
 // The recorder now consults the current room's permissions + placement. Default: full access, no folder.
@@ -66,6 +67,19 @@ vi.mock("../lib/rooms", () => ({
 const calendarSettings = { enabled: false, afterMinutes: 3, silenceSeconds: 30 };
 vi.mock("../lib/calendarRecordingSettings", () => ({
   useCalendarRecordingSettings: () => calendarSettings,
+}));
+// The recorder is rendered bare, so its AI-processing defaults hook is mocked too. Tests that care set
+// `processingDefaults` before rendering; the step list itself is the real one.
+let processingDefaults = {
+  autoGenerateSummary: true,
+  autoGenerateMinutes: true,
+  autoExtractActions: true,
+  autoExtractTags: true,
+  autoGenerateEmbeddings: true,
+};
+vi.mock("../lib/recordingProcessing", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/recordingProcessing")>()),
+  useRecordingProcessingDefaults: () => processingDefaults,
 }));
 // What the (stubbed) silence watcher reports the room is doing. The extend prompt asks it whether anyone is
 // still talking at the calendar's stop time, so tests that care flip this before rendering.
@@ -3126,5 +3140,88 @@ describe("global hotkeys reach the right window", () => {
     const line = await screen.findByTestId("notes-hotkey-hint");
     expect(line.textContent).toContain("Ctrl+Shift+0");
     expect(line.textContent).not.toContain("Ctrl+Shift+8");
+  });
+});
+
+describe("Recorder AI processing options", () => {
+  const someOff = {
+    autoGenerateSummary: false,
+    autoGenerateMinutes: true,
+    autoExtractActions: true,
+    autoExtractTags: false,
+    autoGenerateEmbeddings: true,
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    processingDefaults = { ...someOff };
+    (listInputDevices as Mock).mockResolvedValue({ devices: [], hasLabels: false });
+    (getStream as Mock).mockResolvedValue(fakeSession);
+    (api.beginLive as Mock).mockRejectedValue(new Error("no live"));
+  });
+
+  it("labels the picker and its options from the catalogue", async () => {
+    render(<Recorder onUploaded={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: "AI processing options" }));
+
+    expect(screen.getByText("Processing after transcription")).toBeTruthy();
+    for (const label of [
+      "Generate summary",
+      "Generate meeting minutes",
+      "Extract action items",
+      "Extract tags",
+      "Generate embeddings (RAG)",
+    ]) {
+      expect(screen.getByRole("checkbox", { name: label })).toBeTruthy();
+    }
+  });
+
+  it("starts from the user's defaults and counts the steps that will run", async () => {
+    render(<Recorder onUploaded={() => {}} />);
+    const button = await screen.findByRole("button", { name: "AI processing options" });
+
+    expect(button.textContent).toBe("AI (3)");
+    fireEvent.click(button);
+    expect((screen.getByRole("checkbox", { name: "Generate summary" }) as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByRole("checkbox", { name: "Extract tags" }) as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByRole("checkbox", { name: "Extract action items" }) as HTMLInputElement).checked).toBe(true);
+  });
+
+  it("closes the picker from its Close button", async () => {
+    render(<Recorder onUploaded={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: "AI processing options" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+    expect(screen.queryByText("Processing after transcription")).toBeNull();
+  });
+
+  it("sends the picked steps when a live capture begins, and locks them while recording", async () => {
+    (api.beginLive as Mock).mockResolvedValue({ id: "live-ai", sessionId: "s-ai", status: "Live" });
+    render(<Recorder onUploaded={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: "AI processing options" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Generate summary" }));
+
+    fireEvent.click(screen.getByRole("button", { name: /record/i }));
+    await screen.findByRole("button", { name: /^stop$/i });
+
+    await waitFor(() =>
+      expect(api.beginLive).toHaveBeenCalledWith(
+        expect.objectContaining({ processingOptions: { ...someOff, autoGenerateSummary: true } }),
+      ),
+    );
+    expect((screen.getByRole("checkbox", { name: "Extract tags" }) as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it("passes the picked steps to files uploaded from the recorder", async () => {
+    const { container } = render(<Recorder onUploaded={() => {}} />);
+    await screen.findByRole("button", { name: "AI processing options" });
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    const file = new File(["x"], "meeting.mp3", { type: "audio/mpeg" });
+
+    fireEvent.change(input, { target: { files: [file] } });
+
+    expect(uploadFiles).toHaveBeenCalledWith([file], undefined, someOff);
   });
 });

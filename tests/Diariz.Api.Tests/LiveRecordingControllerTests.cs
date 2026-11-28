@@ -44,6 +44,49 @@ public class LiveRecordingControllerTests
     }
 
     [Fact]
+    public async Task Begin_WithoutProcessingOptions_TakesTheOwnersDefaults()
+    {
+        // A calendar join or the desktop app sends no options: the owner's setting decides.
+        using var db = TestDb.Create();
+        var me = Guid.NewGuid();
+        await LiveTestSupport.SeedUser(db, me);
+        db.UserSettings.Add(new UserSettings { UserId = me, DefaultAutoGenerateSummary = false, DefaultAutoExtractTags = false });
+        await db.SaveChangesAsync();
+
+        var result = await LiveTestSupport.Build(db, me).BeginLive(Req());
+
+        var dto = (LiveRecordingDto)((CreatedAtActionResult)result.Result!).Value!;
+        var rec = await db.Recordings.SingleAsync(r => r.Id == dto.Id);
+        Assert.False(rec.AutoGenerateSummary);
+        Assert.False(rec.AutoExtractTags);
+        Assert.True(rec.AutoGenerateMinutes);
+        Assert.True(rec.AutoExtractActions);
+        Assert.True(rec.AutoGenerateEmbeddings);
+    }
+
+    [Fact]
+    public async Task Begin_WithProcessingOptions_UsesThem()
+    {
+        using var db = TestDb.Create();
+        var me = Guid.NewGuid();
+        await LiveTestSupport.SeedUser(db, me);
+
+        var result = await LiveTestSupport.Build(db, me).BeginLive(Req() with
+        {
+            AutoGenerateSummary = false, AutoGenerateMinutes = false, AutoExtractActions = false,
+            AutoExtractTags = true, AutoGenerateEmbeddings = false,
+        });
+
+        var dto = (LiveRecordingDto)((CreatedAtActionResult)result.Result!).Value!;
+        var rec = await db.Recordings.SingleAsync(r => r.Id == dto.Id);
+        Assert.False(rec.AutoGenerateSummary);
+        Assert.False(rec.AutoGenerateMinutes);
+        Assert.False(rec.AutoExtractActions);
+        Assert.True(rec.AutoExtractTags);
+        Assert.False(rec.AutoGenerateEmbeddings);
+    }
+
+    [Fact]
     public async Task Begin_TellsTheClientWhereToCutItsChunks()
     {
         // Sent with the session rather than fetched, and sent at all so the latency/diarization

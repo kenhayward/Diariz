@@ -2,6 +2,36 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Fork Filcronet (read first - overrides the workflow rules below)
+
+This checkout is the **Filcronet fork** `marcocrotti69/Diariz`. Since 2026-11-28 all work happens **only on
+the fork**: the upstream maintainer does not take our features, so nothing is proposed upstream any more.
+
+- **Remotes:** `fork` = `https://github.com/marcocrotti69/Diariz.git` (ours: push here, issues and PRs here);
+  `origin` = `kenhayward/Diariz` (upstream: **fetch only**, to pull in upstream changes - never push, never
+  open issues or PRs there).
+- **Where the rules below say `origin`, `main`, "open a PR" or "open an issue", read the fork:** branch from
+  the fork's `main`, `git push -u fork <branch>`, PR into `marcocrotti69/Diariz:main`, issues on the fork.
+  `gh` is not installed on the dev box: PRs and issues are opened from the browser
+  (`https://github.com/marcocrotti69/Diariz/compare/main...<branch>`). Never commit, push, merge or open a PR
+  without the user's go-ahead.
+- **The engineering rules still apply unchanged:** TDD, i18n for every UI string, one release per PR with the
+  version bump and release-notes entry, docs kept in lockstep (`docs/features.md`, README, `CAPABILITIES`,
+  `docs/Data_Schema.md`, OpenAPI snapshot + n8n regeneration when the public API changes).
+- **Release notes:** a fork release carries `fork: true` next to `pr:` in `apps/web/src/lib/releaseNotes/current.ts`,
+  and `pr` is the **fork's** PR number (the fork's numbering started again from 1). Releases without `fork` are
+  upstream ones and link to upstream PRs (`pullRequestUrl` in `apps/web/src/lib/appInfo.ts`). `GITHUB_URL` is the
+  fork - the About box's source link must point at the code that is running (AGPL).
+- **Issues:** the "every fix starts as an issue" rule applies on the fork; Issues must be enabled in the fork's
+  GitHub settings first. Until they are, describe the symptom in the PR body instead.
+- **Feature documentation lives in `docs/`** of this repo, next to the upstream docs: a design spec per feature
+  in `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md` (the upstream's own convention), plus the usual
+  `docs/features.md` / README / `CAPABILITIES` updates. The project's
+  requirements, decisions and open questions (Italian, Filcronet standard) live in the separate documentation
+  folder `E:\progetti\Microsoft\Diariz\Documentation` (`requisiti.md`, `decisioni.md`, `aperti.md`).
+- **Never commit** `deploy/docker-compose.yml` local changes (Ollama service) or `start-diariz.ps1`: they are
+  this machine's installation, not product code.
+
 ## What this is
 
 Diariz is a multi-user voice/meeting transcription platform: record audio → upload → transcribe

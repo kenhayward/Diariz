@@ -142,10 +142,13 @@ public class WorkerCallbackController : ControllerBase
             return Ok();
         }
 
-        // Continue the pipeline: when summarisation is configured for the owner, kick it off
-        // automatically (which also auto-names the recording when it has no name yet).
+        // Continue the pipeline: when summarisation is configured, kick it off automatically (which also
+        // auto-names the recording when it has no name yet) - unless this recording opted out of it. The
+        // per-recording Auto* flags default to on and only ever switch a step off; each step keeps the
+        // configuration guard it always had.
         var cfg = await _summarization.ResolveAsync(LlmCallKind.Summarize);
-        var autoSummarise = cfg.Enabled;
+        var processing = transcription.Recording;
+        var autoSummarise = cfg.Enabled && processing.AutoGenerateSummary;
         transcription.Recording.Status = autoSummarise ? RecordingStatus.Summarizing : RecordingStatus.Transcribed;
 
         await _db.SaveChangesAsync();
@@ -196,21 +199,36 @@ public class WorkerCallbackController : ControllerBase
                 await _db.SaveChangesAsync();
                 throw;
             }
+        }
+
+        if (cfg.Enabled)
+        {
             // Action items are extracted next (its worker skips recordings already extracted, so a re-transcribe
             // never clobbers manual edits). It is status-neutral (no race with the summary) and, when it finishes,
-            // chains the meeting-minutes job — so the minutes render the same canonical action set.
-            await _queue.EnqueueActionsAsync(new ActionsJob(transcription.RecordingId, transcription.Id));
+            // chains the meeting-minutes job — so the minutes render the same canonical action set. Without the
+            // minutes it chains nothing.
+            if (processing.AutoExtractActions)
+                await _queue.EnqueueActionsAsync(new ActionsJob(transcription.RecordingId, transcription.Id,
+                    RunMinutesAfterActions: processing.AutoGenerateMinutes));
+            // Minutes without actions have no actions job to chain them: queue them here, against whatever
+            // actions the recording already holds.
+            else if (processing.AutoGenerateMinutes)
+                await _queue.EnqueueMeetingMinutesAsync(new MeetingMinutesJob(transcription.RecordingId, transcription.Id));
             // Tag-cloud tags are re-extracted on every (re)transcription — the tags processor replaces the
             // previous set wholesale (tags are machine-only, so there are no manual edits to preserve).
-            await _queue.EnqueueTagsAsync(new TagsJob(transcription.RecordingId, transcription.Id));
+            if (processing.AutoExtractTags)
+                await _queue.EnqueueTagsAsync(new TagsJob(transcription.RecordingId, transcription.Id));
         }
 
         // Build/refresh the RAG index for this recording's latest transcription (status-neutral, independent of
         // summarisation — RAG can be on via a dedicated embeddings endpoint even when summarisation is off). The
         // processor no-ops if the owner has no endpoint, so only enqueue when embedding is actually configured.
-        var embedCfg = await _embedding.ResolveAsync();
-        if (embedCfg.Enabled)
-            await _queue.EnqueueEmbeddingAsync(new EmbeddingJob(transcription.RecordingId, transcription.Id));
+        if (processing.AutoGenerateEmbeddings)
+        {
+            var embedCfg = await _embedding.ResolveAsync();
+            if (embedCfg.Enabled)
+                await _queue.EnqueueEmbeddingAsync(new EmbeddingJob(transcription.RecordingId, transcription.Id));
+        }
 
         await _hub.NotifyStatusAsync(transcription.Recording.UserId, transcription.RecordingId,
             transcription.Recording.Status.ToString());

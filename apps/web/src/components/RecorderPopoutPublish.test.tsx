@@ -70,6 +70,11 @@ const calendarSettings = { enabled: false, afterMinutes: 3, silenceSeconds: 30 }
 vi.mock("../lib/calendarRecordingSettings", () => ({
   useCalendarRecordingSettings: () => calendarSettings,
 }));
+// Rendered bare, so the AI-processing defaults hook is mocked as well (all on, the server default).
+vi.mock("../lib/recordingProcessing", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../lib/recordingProcessing")>();
+  return { ...actual, useRecordingProcessingDefaults: () => actual.ALL_PROCESSING_ON };
+});
 // What the (stubbed) silence watcher reports the room is doing. The extend prompt asks it whether anyone is
 // still talking at the calendar's stop time, so tests that care flip this before rendering.
 let silenceState = { heardSound: true, silentMs: 0 };
