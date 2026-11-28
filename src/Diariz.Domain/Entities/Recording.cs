@@ -48,6 +48,29 @@ public class Recording
     public RecordingStatus Status { get; set; } = RecordingStatus.Uploaded;
     public string? Error { get; set; }
 
+    // ---- AI steps the transcription callback starts ----
+    // Chosen per recording when it is created (from the client, or else the owner's
+    // UserSettings.DefaultAuto* switches) and read again on every re-transcription. All default to true, so a
+    // recording nobody opted out on is processed exactly as before. Each step also still needs its model to be
+    // configured; these only ever switch a step off. Running a step later by hand is POST .../process-ai.
+
+    /// <summary>Summarise the transcript (which also names an unnamed recording).</summary>
+    public bool AutoGenerateSummary { get; set; } = true;
+
+    /// <summary>Generate the meeting minutes. Chained after the action items when those run too, so the
+    /// minutes list the same canonical actions.</summary>
+    public bool AutoGenerateMinutes { get; set; } = true;
+
+    /// <summary>Extract action items.</summary>
+    public bool AutoExtractActions { get; set; } = true;
+
+    /// <summary>Extract tag-cloud tags.</summary>
+    public bool AutoExtractTags { get; set; } = true;
+
+    /// <summary>Index the transcript for semantic search and chat (text embeddings). Speaker voiceprints are
+    /// part of transcription and are not affected.</summary>
+    public bool AutoGenerateEmbeddings { get; set; } = true;
+
     /// <summary>Optional diarization hints passed to pyannote: force at least/at most this many speakers.
     /// Null = automatic. Used to split two people the diarizer lumped into one (set <see cref="MinSpeakers"/>
     /// = 2). Applied on the next (re-)transcription.</summary>

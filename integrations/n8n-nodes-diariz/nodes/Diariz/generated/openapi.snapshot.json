@@ -336,6 +336,36 @@
       },
       "BeginLiveRecordingRequest": {
         "properties": {
+          "autoExtractActions": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "autoExtractTags": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "autoGenerateEmbeddings": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "autoGenerateMinutes": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "autoGenerateSummary": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
           "expectedDurationMs": {
             "format": "int64",
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -5565,6 +5595,36 @@
               "string"
             ]
           },
+          "defaultAutoExtractActions": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "defaultAutoExtractTags": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "defaultAutoGenerateEmbeddings": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "defaultAutoGenerateMinutes": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "defaultAutoGenerateSummary": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
           "outlookSyncEnabled": {
             "type": [
               "null",
@@ -5824,6 +5884,26 @@
               "integer",
               "string"
             ]
+          },
+          "defaultAutoExtractActions": {
+            "default": true,
+            "type": "boolean"
+          },
+          "defaultAutoExtractTags": {
+            "default": true,
+            "type": "boolean"
+          },
+          "defaultAutoGenerateEmbeddings": {
+            "default": true,
+            "type": "boolean"
+          },
+          "defaultAutoGenerateMinutes": {
+            "default": true,
+            "type": "boolean"
+          },
+          "defaultAutoGenerateSummary": {
+            "default": true,
+            "type": "boolean"
           },
           "defaultToolsEnabled": {
             "type": "boolean"
@@ -9805,7 +9885,7 @@
         ]
       },
       "post": {
-        "description": "Multipart form upload that stores the audio and immediately queues transcription; the response comes back before any transcribing has happened, with status `Uploaded`. Poll the recording or subscribe to the `recording.transcribed` webhook for the result.\n\n`source=Upload` (a file the user picked, rather than a browser recording) is additionally checked: the format is sniffed from the actual bytes rather than trusted from the extension or MIME type (415 if unsupported), and the file is capped by the platform's upload limit (413). Every source counts against your storage quota (413 when it would be exceeded).\n\nSend `startedAt` and `endedAt` (the wall clock the capture began and stopped) whenever you know them. They are what meeting matching spans from - without them it falls back to the upload time, which for a recorded take is roughly when it *stopped*, so the span lands a full recording-length late and the meeting never overlaps. `endedAt` matters separately from `durationMs`, which is captured-audio length and excludes any paused time. Both are optional, and an implausible value (far future, over a year old, or an end before the start) is ignored rather than failing the upload.\n\nThe recording is always filed in your personal room. Passing `roomId` for a shared room also shares it there and needs `CreateRecording` in that room; `sectionId` files it in a folder of your personal room.",
+        "description": "Multipart form upload that stores the audio and immediately queues transcription; the response comes back before any transcribing has happened, with status `Uploaded`. Poll the recording or subscribe to the `recording.transcribed` webhook for the result.\n\n`source=Upload` (a file the user picked, rather than a browser recording) is additionally checked: the format is sniffed from the actual bytes rather than trusted from the extension or MIME type (415 if unsupported), and the file is capped by the platform's upload limit (413). Every source counts against your storage quota (413 when it would be exceeded).\n\nSend `startedAt` and `endedAt` (the wall clock the capture began and stopped) whenever you know them. They are what meeting matching spans from - without them it falls back to the upload time, which for a recorded take is roughly when it *stopped*, so the span lands a full recording-length late and the meeting never overlaps. `endedAt` matters separately from `durationMs`, which is captured-audio length and excludes any paused time. Both are optional, and an implausible value (far future, over a year old, or an end before the start) is ignored rather than failing the upload.\n\nThe recording is always filed in your personal room. Passing `roomId` for a shared room also shares it there and needs `CreateRecording` in that room; `sectionId` files it in a folder of your personal room.\n\n`autoGenerateSummary`, `autoGenerateMinutes`, `autoExtractActions`, `autoExtractTags` and `autoGenerateEmbeddings` choose which AI steps run once the transcript is ready. Each one you omit takes your default from settings, which is on unless you changed it.",
         "requestBody": {
           "content": {
             "application/x-www-form-urlencoded": {
@@ -9910,6 +9990,46 @@
                       }
                     },
                     "type": "object"
+                  },
+                  {
+                    "properties": {
+                      "autoGenerateSummary": {
+                        "type": "boolean"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "properties": {
+                      "autoGenerateMinutes": {
+                        "type": "boolean"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "properties": {
+                      "autoExtractActions": {
+                        "type": "boolean"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "properties": {
+                      "autoExtractTags": {
+                        "type": "boolean"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "properties": {
+                      "autoGenerateEmbeddings": {
+                        "type": "boolean"
+                      }
+                    },
+                    "type": "object"
                   }
                 ],
                 "type": "object"
@@ -9982,7 +10102,7 @@
     },
     "/api/recordings/live": {
       "post": {
-        "description": "Creates the recording server-side before any audio exists, so a capture is durable while the meeting is still running rather than arriving in one upload at the end. The recording comes back with status `Live`; send the audio as chunks to `PUT /api/recordings/{id}/chunks/{sequence}` and then call `POST /api/recordings/{id}/live/finalize`.\n\n`sessionId` identifies the capturing device and must be presented by every chunk - a second device is refused rather than interleaving its audio into this recording. A capture whose client disappears is finalised automatically from whatever chunks arrived.",
+        "description": "Creates the recording server-side before any audio exists, so a capture is durable while the meeting is still running rather than arriving in one upload at the end. The recording comes back with status `Live`; send the audio as chunks to `PUT /api/recordings/{id}/chunks/{sequence}` and then call `POST /api/recordings/{id}/live/finalize`.\n\n`sessionId` identifies the capturing device and must be presented by every chunk - a second device is refused rather than interleaving its audio into this recording. A capture whose client disappears is finalised automatically from whatever chunks arrived.\n\n`autoGenerateSummary`, `autoGenerateMinutes`, `autoExtractActions`, `autoExtractTags` and `autoGenerateEmbeddings` choose which AI steps run once the capture is transcribed. Each one you omit takes your default from settings, which is on unless you changed it.",
         "requestBody": {
           "content": {
             "application/*+json": {

@@ -542,6 +542,14 @@ a swallowed try/catch: an unmerged transcript is valid, but throwing there would
 built from merged segments and are therefore coarser (`TranscriptChunker` never splits a segment) - an
 accepted trade-off of the setting.
 
+Which AI steps the callback then starts is decided per recording by `Recording.AutoGenerateSummary`,
+`AutoGenerateMinutes`, `AutoExtractActions`, `AutoExtractTags` and `AutoGenerateEmbeddings` (all default true), on top
+of the configuration guards each step always had: summary, actions, tags and minutes need the summarisation model,
+embeddings the embedding endpoint. Minutes still follow the actions when both run (`ActionsJob.RunMinutesAfterActions
+= AutoGenerateMinutes`); minutes without actions are enqueued directly. The flags are set when the recording is
+created - from the upload form or `BeginLiveRecordingRequest`, each omitted one from the owner's
+`UserSettings.DefaultAuto*` (`RecordingProcessingDefaults`) - and re-read on every re-transcription.
+
 ## LLM-powered features (all via an OpenAI-compatible endpoint)
 
 ### Truncation (0.222.0)

@@ -811,5 +811,14 @@
   "regenAiQueueing": "Wird eingereiht...",
   "regenAiStart": "Verarbeitung starten",
   "regenAiQueued": "KI-Verarbeitung eingereiht. Die Ergebnisse werden nach Abschluss aktualisiert.",
-  "errRegenAi": "Die KI-Verarbeitung konnte nicht gestartet werden."
+  "errRegenAi": "Die KI-Verarbeitung konnte nicht gestartet werden.",
+  "aiOptionsButton": "KI ({{count}})",
+  "aiOptionsButtonLabel": "KI-Verarbeitungsoptionen",
+  "aiOptionsTitle": "Verarbeitung nach der Transkription",
+  "aiOptionsSummary": "Zusammenfassung erstellen",
+  "aiOptionsMinutes": "Besprechungsprotokoll erstellen",
+  "aiOptionsActions": "Aktionspunkte extrahieren",
+  "aiOptionsTags": "Tags extrahieren",
+  "aiOptionsEmbeddings": "Embeddings erstellen (RAG)",
+  "aiOptionsLockedHint": "Beginnt mit Ihren Standardwerten aus den Einstellungen. Gilt für die nächste Aufnahme und für hier hochgeladene Dateien und kann während der Aufnahme nicht geändert werden."
 }

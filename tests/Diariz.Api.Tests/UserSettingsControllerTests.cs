@@ -309,6 +309,53 @@ public class UserSettingsControllerTests
         Assert.True((await Build(db, userId).Get()).AutoMergeSpeakerSegments);
     }
 
+    // ---- Default AI processing for new recordings ----
+
+    [Fact]
+    public async Task Get_DefaultProcessing_IsAllOn_WhenThereIsNoSettingsRow()
+    {
+        using var db = TestDb.Create();
+
+        var dto = await Build(db, Guid.NewGuid()).Get();
+
+        // All on: a user who never opened the setting keeps every AI step, exactly as before it existed.
+        Assert.True(dto.DefaultAutoGenerateSummary);
+        Assert.True(dto.DefaultAutoGenerateMinutes);
+        Assert.True(dto.DefaultAutoExtractActions);
+        Assert.True(dto.DefaultAutoExtractTags);
+        Assert.True(dto.DefaultAutoGenerateEmbeddings);
+    }
+
+    [Fact]
+    public async Task Update_DefaultProcessing_RoundTripsEachSwitchIndependently()
+    {
+        using var db = TestDb.Create();
+        var userId = Guid.NewGuid();
+
+        await Build(db, userId).Update(new UpdateUserSettingsRequest(
+            DefaultAutoGenerateSummary: false, DefaultAutoExtractTags: false, DefaultAutoGenerateEmbeddings: false));
+
+        var dto = await Build(db, userId).Get();
+        Assert.False(dto.DefaultAutoGenerateSummary);
+        Assert.True(dto.DefaultAutoGenerateMinutes);
+        Assert.True(dto.DefaultAutoExtractActions);
+        Assert.False(dto.DefaultAutoExtractTags);
+        Assert.False(dto.DefaultAutoGenerateEmbeddings);
+    }
+
+    [Fact]
+    public async Task Update_OmittingDefaultProcessing_LeavesItAlone()
+    {
+        using var db = TestDb.Create();
+        var userId = Guid.NewGuid();
+        await Build(db, userId).Update(new UpdateUserSettingsRequest(DefaultAutoGenerateMinutes: false));
+
+        // Another preferences tab saving its own fields must not reset these (the tri-state rule).
+        await Build(db, userId).Update(new UpdateUserSettingsRequest(AutoMergeSpeakerSegments: true));
+
+        Assert.False((await Build(db, userId).Get()).DefaultAutoGenerateMinutes);
+    }
+
     // ---- The remembered chat model ----
 
     /// <summary>A model offered in the chat picker, plus the routing that makes something else the default,

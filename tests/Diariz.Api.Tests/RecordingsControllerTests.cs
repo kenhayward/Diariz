@@ -543,6 +543,71 @@ public class RecordingsControllerTests
         Assert.Null(placement.SectionId);
     }
 
+    // ---- AI processing options on upload ----
+
+    [Fact]
+    public async Task Upload_WithoutProcessingOptions_AndNoSettingsRow_TurnsEveryStepOn()
+    {
+        // An API, MCP or n8n client that knows nothing about the options must get exactly what it got before.
+        using var db = TestDb.Create();
+        var userId = Guid.NewGuid();
+        await SeedUser(db, userId);
+
+        await Build(db, userId, new FakeJobQueue())
+            .Upload(FakeAudio(Encoding.UTF8.GetBytes("audio")), title: "Api", durationMs: 1000);
+
+        var rec = db.Recordings.Single();
+        Assert.True(rec.AutoGenerateSummary);
+        Assert.True(rec.AutoGenerateMinutes);
+        Assert.True(rec.AutoExtractActions);
+        Assert.True(rec.AutoExtractTags);
+        Assert.True(rec.AutoGenerateEmbeddings);
+    }
+
+    [Fact]
+    public async Task Upload_WithoutProcessingOptions_TakesTheOwnersDefaults()
+    {
+        using var db = TestDb.Create();
+        var userId = Guid.NewGuid();
+        await SeedUser(db, userId);
+        db.UserSettings.Add(new UserSettings
+        {
+            UserId = userId, DefaultAutoGenerateSummary = false, DefaultAutoGenerateMinutes = false,
+            DefaultAutoExtractActions = true, DefaultAutoExtractTags = false, DefaultAutoGenerateEmbeddings = false,
+        });
+        await db.SaveChangesAsync();
+
+        await Build(db, userId, new FakeJobQueue())
+            .Upload(FakeAudio(Encoding.UTF8.GetBytes("audio")), title: "Desktop", durationMs: 1000);
+
+        var rec = db.Recordings.Single();
+        Assert.False(rec.AutoGenerateSummary);
+        Assert.False(rec.AutoGenerateMinutes);
+        Assert.True(rec.AutoExtractActions);
+        Assert.False(rec.AutoExtractTags);
+        Assert.False(rec.AutoGenerateEmbeddings);
+    }
+
+    [Fact]
+    public async Task Upload_WithProcessingOptions_UsesThemOverTheOwnersDefaults()
+    {
+        using var db = TestDb.Create();
+        var userId = Guid.NewGuid();
+        await SeedUser(db, userId);
+        db.UserSettings.Add(new UserSettings { UserId = userId, DefaultAutoGenerateSummary = false });
+        await db.SaveChangesAsync();
+
+        // Only some fields sent: the rest still come from the owner's defaults.
+        await Build(db, userId, new FakeJobQueue())
+            .Upload(FakeAudio(Encoding.UTF8.GetBytes("audio")), title: "Picked", durationMs: 1000,
+                autoGenerateSummary: true, autoExtractTags: false);
+
+        var rec = db.Recordings.Single();
+        Assert.True(rec.AutoGenerateSummary);
+        Assert.False(rec.AutoExtractTags);
+        Assert.True(rec.AutoGenerateMinutes);
+    }
+
     /// <summary>The recorder reports the wall clock it started and stopped, and both are stored normalised to
     /// UTC (Npgsql rejects a non-zero offset for a timestamptz column).</summary>
     [Fact]

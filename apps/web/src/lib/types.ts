@@ -774,6 +774,13 @@ export interface UserSettings {
   /// Whether consecutive same-speaker segments are collapsed automatically once a recording finishes
   /// transcribing. Off by default.
   autoMergeSpeakerSegments: boolean;
+  /// The AI steps a new recording runs after transcription when its creator does not choose (the recorder's
+  /// AI picker starts from these). All on by default.
+  defaultAutoGenerateSummary: boolean;
+  defaultAutoGenerateMinutes: boolean;
+  defaultAutoExtractActions: boolean;
+  defaultAutoExtractTags: boolean;
+  defaultAutoGenerateEmbeddings: boolean;
 }
 
 /// Where a new recording lands in the user's Personal room. Mirrors the server enum names.
@@ -1235,6 +1242,12 @@ export interface UpdateUserSettings {
   calendarSilenceStopSeconds?: number;
   /// Whether transcripts are auto-merged by speaker; omit to leave unchanged.
   autoMergeSpeakerSegments?: boolean;
+  /// The AI steps new recordings run by default; omit any to leave it unchanged.
+  defaultAutoGenerateSummary?: boolean;
+  defaultAutoGenerateMinutes?: boolean;
+  defaultAutoExtractActions?: boolean;
+  defaultAutoExtractTags?: boolean;
+  defaultAutoGenerateEmbeddings?: boolean;
   /// Tri-state: omit = leave unchanged, 0 = clear the override, 5+ = set it (1-4 is rejected by the server).
   llmTimeoutSeconds?: number;
   /// The chat model picker's choice; omit to leave unchanged. An all-zero GUID clears it and follows the

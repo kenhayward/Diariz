@@ -369,7 +369,10 @@ public class RecordingsController : ControllerBase
         "and excludes any paused time. Both are optional, and an implausible value (far future, over a year old, " +
         "or an end before the start) is ignored rather than failing the upload.\n\n" +
         "The recording is always filed in your personal room. Passing `roomId` for a shared room also shares it " +
-        "there and needs `CreateRecording` in that room; `sectionId` files it in a folder of your personal room.")]
+        "there and needs `CreateRecording` in that room; `sectionId` files it in a folder of your personal room.\n\n" +
+        "`autoGenerateSummary`, `autoGenerateMinutes`, `autoExtractActions`, `autoExtractTags` and " +
+        "`autoGenerateEmbeddings` choose which AI steps run once the transcript is ready. Each one you omit takes " +
+        "your default from settings, which is on unless you changed it.")]
     // Kestrel's per-request ceiling. NOT the only one that matters: the multipart form reader has its own,
     // which this attribute does not touch - see UploadOptions.MaxRequestBytes and Program.cs's FormOptions.
     [RequestSizeLimit(UploadOptions.MaxRequestBytes)]
@@ -377,7 +380,10 @@ public class RecordingsController : ControllerBase
         [FromForm] IFormFile audio, [FromForm] string? title, [FromForm] long durationMs,
         [FromForm] RecordingSource source = RecordingSource.Microphone, [FromForm] Guid? sectionId = null,
         [FromForm] Guid? roomId = null, [FromForm] DateTimeOffset? startedAt = null,
-        [FromForm] DateTimeOffset? endedAt = null)
+        [FromForm] DateTimeOffset? endedAt = null,
+        [FromForm] bool? autoGenerateSummary = null, [FromForm] bool? autoGenerateMinutes = null,
+        [FromForm] bool? autoExtractActions = null, [FromForm] bool? autoExtractTags = null,
+        [FromForm] bool? autoGenerateEmbeddings = null)
     {
         if (audio is null || audio.Length == 0) return BadRequest("Empty audio.");
 
@@ -432,6 +438,8 @@ public class RecordingsController : ControllerBase
             EndedAt = ended,
             Status = RecordingStatus.Uploaded
         };
+        await RecordingProcessingDefaults.ApplyAsync(_db, UserId, rec, new RequestedProcessing(
+            autoGenerateSummary, autoGenerateMinutes, autoExtractActions, autoExtractTags, autoGenerateEmbeddings));
         // Through AudioFormats, not Path.GetExtension: the filename is the client's, and this key
         // reaches object storage, the worker's temp path and the Content-Disposition header.
         rec.BlobKey = $"{UserId}/{rec.Id}{StorageKeys.SafeExtension(audio.FileName)}";
@@ -490,7 +498,10 @@ public class RecordingsController : ControllerBase
         "and then call `POST /api/recordings/{id}/live/finalize`.\n\n" +
         "`sessionId` identifies the capturing device and must be presented by every chunk - a second " +
         "device is refused rather than interleaving its audio into this recording. A capture whose " +
-        "client disappears is finalised automatically from whatever chunks arrived.")]
+        "client disappears is finalised automatically from whatever chunks arrived.\n\n" +
+        "`autoGenerateSummary`, `autoGenerateMinutes`, `autoExtractActions`, `autoExtractTags` and " +
+        "`autoGenerateEmbeddings` choose which AI steps run once the capture is transcribed. Each one you omit " +
+        "takes your default from settings, which is on unless you changed it.")]
     public async Task<ActionResult<LiveRecordingDto>> BeginLive(BeginLiveRecordingRequest req)
     {
         // Charge a provisional estimate up front. Without it a user could start any number of live
@@ -525,6 +536,9 @@ public class RecordingsController : ControllerBase
             Status = RecordingStatus.Live,
             LiveSessionId = req.SessionId,
         };
+        await RecordingProcessingDefaults.ApplyAsync(_db, UserId, rec, new RequestedProcessing(
+            req.AutoGenerateSummary, req.AutoGenerateMinutes, req.AutoExtractActions, req.AutoExtractTags,
+            req.AutoGenerateEmbeddings));
         _db.Recordings.Add(rec);
         await _db.SaveChangesAsync();
 

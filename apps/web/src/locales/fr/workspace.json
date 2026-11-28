@@ -811,5 +811,14 @@
   "regenAiQueueing": "Mise en file d'attente...",
   "regenAiStart": "Lancer le traitement",
   "regenAiQueued": "Traitement IA mis en file d'attente. Les résultats seront mis à jour à la fin.",
-  "errRegenAi": "Impossible de lancer le traitement IA."
+  "errRegenAi": "Impossible de lancer le traitement IA.",
+  "aiOptionsButton": "IA ({{count}})",
+  "aiOptionsButtonLabel": "Options de traitement IA",
+  "aiOptionsTitle": "Traitement après la transcription",
+  "aiOptionsSummary": "Générer le résumé",
+  "aiOptionsMinutes": "Générer le compte rendu de réunion",
+  "aiOptionsActions": "Extraire les actions",
+  "aiOptionsTags": "Extraire les tags",
+  "aiOptionsEmbeddings": "Générer les embeddings (RAG)",
+  "aiOptionsLockedHint": "Part de vos valeurs par défaut des Paramètres. S'applique au prochain enregistrement et aux fichiers importés ici, et ne peut pas être modifié pendant l'enregistrement."
 }

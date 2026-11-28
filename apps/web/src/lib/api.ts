@@ -1,4 +1,5 @@
 import axios from "axios";
+import type { RecordingProcessingOptions } from "./recordingProcessing";
 import { record } from "./trail";
 import type { AttachmentDragPayload } from "./dragTypes";
 
@@ -177,6 +178,15 @@ http.interceptors.response.use(
     return Promise.reject(error);
   },
 );
+
+/// Adds the chosen AI steps to an upload. Nothing at all is added when none were chosen, so the server fills
+/// every step from the user's defaults - which is what every caller that does not pass them relies on.
+function appendProcessingOptions(form: FormData, options: RecordingProcessingOptions | undefined): void {
+  if (!options) return;
+  for (const [key, value] of Object.entries(options)) {
+    form.append(key, String(value));
+  }
+}
 
 export const api = {
   async login(email: string, password: string): Promise<AuthResponse> {
@@ -394,6 +404,8 @@ export const api = {
     /// Wall clock (epoch ms) the capture began and stopped. Trailing and optional so existing callers and
     /// their positional-argument assertions are unaffected.
     times: { startedAt?: number; endedAt?: number } = {},
+    /// The AI steps to run after transcription. Omitted = the user's defaults, decided server-side.
+    processingOptions?: RecordingProcessingOptions,
   ): Promise<RecordingSummary> {
     const form = new FormData();
     const ext = blob.type.includes("wav") ? "wav" : "webm";
@@ -409,6 +421,7 @@ export const api = {
     // stand in for the wall-clock end; the server falls back to upload time when these are absent.
     if (times.startedAt) form.append("startedAt", new Date(times.startedAt).toISOString());
     if (times.endedAt) form.append("endedAt", new Date(times.endedAt).toISOString());
+    appendProcessingOptions(form, processingOptions);
     const { data } = await http.post<RecordingSummary>("/api/recordings", form);
     return data;
   },
@@ -429,6 +442,8 @@ export const api = {
     sectionId?: string | null;
     roomId?: string | null;
     startedAt?: number;
+    /// The AI steps to run after transcription. Omitted = the user's defaults, decided server-side.
+    processingOptions?: RecordingProcessingOptions;
   }): Promise<LiveRecording> {
     const { data } = await http.post<LiveRecording>("/api/recordings/live", {
       title: req.title,
@@ -438,6 +453,7 @@ export const api = {
       sectionId: req.sectionId ?? null,
       roomId: req.roomId ?? null,
       startedAt: req.startedAt ? new Date(req.startedAt).toISOString() : null,
+      ...req.processingOptions,
     });
     return data;
   },
@@ -482,6 +498,8 @@ export const api = {
     title: string,
     roomId: string | null = null,
     sectionId: string | null = null,
+    /// The AI steps to run after transcription. Omitted = the user's defaults, decided server-side.
+    processingOptions?: RecordingProcessingOptions,
   ): Promise<RecordingSummary> {
     const form = new FormData();
     form.append("audio", file, file.name);
@@ -494,6 +512,7 @@ export const api = {
     // A folder in the uploader's personal room, from the placement preference (validated server-side, which
     // also ignores it for a shared-room upload); omitted = ungrouped.
     if (sectionId) form.append("sectionId", sectionId);
+    appendProcessingOptions(form, processingOptions);
     const { data } = await http.post<RecordingSummary>("/api/recordings", form);
     return data;
   },

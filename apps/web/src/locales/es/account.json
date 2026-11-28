@@ -725,5 +725,7 @@
   "llmUsageTruncatedHint": "El modelo alcanzo su limite de tokens antes de terminar. La respuesta puede ser corta o estar vacia, aunque la llamada tuvo exito y los tokens se cobraron.",
   "transcriptionLanguage": "Idioma de transcripcion",
   "transcriptionLanguageAuto": "- Detectar automaticamente -",
-  "transcriptionLanguageHint": "El idioma en que suelen hablarse sus grabaciones. Detectarlo en cada grabacion puede fallar si el comienzo es silencioso. Cada grabacion puede anular esta opcion."
+  "transcriptionLanguageHint": "El idioma en que suelen hablarse sus grabaciones. Detectarlo en cada grabacion puede fallar si el comienzo es silencioso. Cada grabacion puede anular esta opcion.",
+  "processingHeading": "Pasos de IA tras la transcripción",
+  "processingBody": "Lo que se ejecuta cuando se transcribe una grabación nueva, salvo que elijas otra cosa en el menú IA de la grabadora. También se aplica a las grabaciones de la aplicación de escritorio, del calendario y de la API. Sin resumen, las grabaciones nuevas tampoco reciben un nombre automático. Puedes ejecutar cualquier paso más tarde con Regenerar IA en la grabación."
 }

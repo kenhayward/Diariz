@@ -811,5 +811,14 @@
   "regenAiQueueing": "Poniendo en cola...",
   "regenAiStart": "Iniciar procesamiento",
   "regenAiQueued": "Procesamiento con IA en cola. Los resultados se actualizarán al terminar.",
-  "errRegenAi": "No se pudo iniciar el procesamiento con IA."
+  "errRegenAi": "No se pudo iniciar el procesamiento con IA.",
+  "aiOptionsButton": "IA ({{count}})",
+  "aiOptionsButtonLabel": "Opciones de procesamiento con IA",
+  "aiOptionsTitle": "Procesamiento tras la transcripción",
+  "aiOptionsSummary": "Generar resumen",
+  "aiOptionsMinutes": "Generar acta de la reunión",
+  "aiOptionsActions": "Extraer acciones",
+  "aiOptionsTags": "Extraer etiquetas",
+  "aiOptionsEmbeddings": "Generar embeddings (RAG)",
+  "aiOptionsLockedHint": "Parte de tus valores predeterminados de Ajustes. Se aplica a la próxima grabación y a los archivos subidos aquí, y no se puede cambiar durante la grabación."
 }

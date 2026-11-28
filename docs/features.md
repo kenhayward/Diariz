@@ -652,6 +652,16 @@ consenting to it. Re-extracting action items keeps the pinned ones and replaces 
 asked together with the minutes, the minutes are regenerated after the actions so they list the new set. If the
 work cannot be queued, nothing that was not queued changes - a recording is never left stuck on Summarising. The
 same operation is `POST /api/recordings/{id}/process-ai` for integrations and the n8n node.
+- **AI steps per recording.** The recorder's **AI** menu lists the five steps that can run once a recording is
+transcribed - summary, meeting minutes, action items, tags and the search index - and the take runs only the ticked
+ones. It starts from your defaults in **Settings > Recordings > AI steps after transcription**, is locked while
+recording (the take keeps what it started with), and also applies to files uploaded from the recorder. Everything that
+creates a recording without asking - the REST API, MCP, n8n, the desktop app, a calendar join - uses those defaults,
+which are all on unless you change them, so nobody's recordings change until they opt out. Each step still needs its
+model configured; voiceprints always run. Turning the summary off also means a new recording is not named
+automatically. A step skipped at the time can be run later with **Regenerate AI**. Upload and live-begin accept the
+five as optional fields (`autoGenerateSummary`, `autoGenerateMinutes`, `autoExtractActions`, `autoExtractTags`,
+`autoGenerateEmbeddings`).
 - **Meeting types: minutes are a formula.** A **meeting type** is *presentation and selection* — a name, group,
 icon, colour, and the **framing** you give the model ("this is a customer call; keep it suitable to send back to
 them"). It carries **no prompts of its own**: it names the **formula** whose template generates the minutes, plus

@@ -338,7 +338,14 @@ public record BeginLiveRecordingRequest(
     Guid? RoomId,
     DateTimeOffset? StartedAt,
     Guid SessionId,
-    long ExpectedDurationMs);
+    long ExpectedDurationMs,
+    // The AI steps to run once the capture is transcribed. Each null (or omitted) takes the owner's
+    // DefaultAuto* setting, so a client that does not know about them changes nothing.
+    bool? AutoGenerateSummary = null,
+    bool? AutoGenerateMinutes = null,
+    bool? AutoExtractActions = null,
+    bool? AutoExtractTags = null,
+    bool? AutoGenerateEmbeddings = null);
 
 /// <summary>The live recording that was just created. <paramref name="SessionId"/> is echoed so a client
 /// that lost its own copy can recover it rather than being locked out of its own capture.</summary>
@@ -965,7 +972,14 @@ public record UserSettingsDto(
     int CalendarSilenceStopSeconds = UserSettings.DefaultCalendarSilenceStopSeconds,
     /// <summary>Whether consecutive same-speaker segments are collapsed automatically once a recording
     /// finishes transcribing. Off by default.</summary>
-    bool AutoMergeSpeakerSegments = false);
+    bool AutoMergeSpeakerSegments = false,
+    /// <summary>The AI steps a new recording runs after transcription when its creator does not choose. All on
+    /// by default.</summary>
+    bool DefaultAutoGenerateSummary = true,
+    bool DefaultAutoGenerateMinutes = true,
+    bool DefaultAutoExtractActions = true,
+    bool DefaultAutoExtractTags = true,
+    bool DefaultAutoGenerateEmbeddings = true);
 
 /// <summary>A chat tool's state for the settings panel: whether it is on for this user
 /// (<paramref name="Enabled"/>) and its server-side default.</summary>
@@ -1001,6 +1015,13 @@ public record UpdateUserSettingsRequest(
     int? CalendarSilenceStopSeconds = null,
     /// <summary>Whether transcripts are auto-merged by speaker. Null leaves it unchanged.</summary>
     bool? AutoMergeSpeakerSegments = null,
+    /// <summary>The AI steps a new recording runs when its creator does not choose. Each null leaves that
+    /// switch unchanged.</summary>
+    bool? DefaultAutoGenerateSummary = null,
+    bool? DefaultAutoGenerateMinutes = null,
+    bool? DefaultAutoExtractActions = null,
+    bool? DefaultAutoExtractTags = null,
+    bool? DefaultAutoGenerateEmbeddings = null,
     /// <summary>The chat model picker's choice. Null leaves it unchanged; <c>Guid.Empty</c> clears the pick
     /// and follows the platform's chat routing; a value sets it. Empty-as-clear mirrors the
     /// "non-positive clears" rule the numeric fields use - a separate boolean would be a second way to say

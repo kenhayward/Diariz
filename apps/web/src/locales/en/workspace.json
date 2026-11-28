@@ -811,5 +811,14 @@
   "regenAiQueueing": "Queueing...",
   "regenAiStart": "Start processing",
   "regenAiQueued": "AI processing queued. The results will update when it finishes.",
-  "errRegenAi": "Could not start AI processing."
+  "errRegenAi": "Could not start AI processing.",
+  "aiOptionsButton": "AI ({{count}})",
+  "aiOptionsButtonLabel": "AI processing options",
+  "aiOptionsTitle": "Processing after transcription",
+  "aiOptionsSummary": "Generate summary",
+  "aiOptionsMinutes": "Generate meeting minutes",
+  "aiOptionsActions": "Extract action items",
+  "aiOptionsTags": "Extract tags",
+  "aiOptionsEmbeddings": "Generate embeddings (RAG)",
+  "aiOptionsLockedHint": "Starts from your defaults in Settings. Applies to the next recording and to files uploaded here, and cannot be changed while recording."
 }

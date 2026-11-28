@@ -9,6 +9,23 @@ import type { Release } from "./types";
 /// safety net rather than the trigger; the historical epochs average 16.
 export const RECENT: Release[] = [
   {
+    version: "0.278.0",
+    date: "2026-11-28",
+    pr: 3,
+    fork: true,
+    headline: "Choose which AI steps run on each recording, with your own defaults",
+    summary:
+      "Until now every transcribed recording went straight on to a summary, meeting minutes, action items, tags and the search index, whenever an AI model was set up. On a slow or local model that is minutes of work for each recording, most of which may never be read. Now you choose.\n\nThe recorder has an **AI** menu next to Record listing the five steps, with a count of how many will run. Untick the ones a recording does not need before you start; the choice is locked while recording, so the take keeps what it began with, and it also applies to files uploaded from the recorder. The menu starts from your defaults in **Settings > Recordings > AI steps after transcription**, so you set your usual choice once rather than before every meeting.\n\nNothing changes until you change it. The defaults are all on, recordings made before this release keep every step (re-transcriptions included), and everything that creates a recording without asking - the desktop app, a calendar join, the REST API, MCP and n8n - follows your defaults. Turning the summary off also means a new recording is not named automatically. A step you skipped can be run later with Regenerate AI.",
+    added: [
+      "An AI menu in the recorder to pick which of the summary, meeting minutes, action items, tags and search index run after transcription, locked while recording",
+      "Settings > Recordings > AI steps after transcription: your default for every new recording, all on until you change it",
+      "Optional autoGenerateSummary, autoGenerateMinutes, autoExtractActions, autoExtractTags and autoGenerateEmbeddings on upload and live-begin; each one omitted takes your default",
+    ],
+    changed: [
+      "The steps after transcription run only when the recording asks for them as well as when their model is set up; with everything on, exactly as before",
+    ],
+  },
+  {
     version: "0.277.1",
     date: "2026-11-28",
     pr: 2,
