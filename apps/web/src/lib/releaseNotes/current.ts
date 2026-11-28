@@ -9,6 +9,21 @@ import type { Release } from "./types";
 /// safety net rather than the trigger; the historical epochs average 16.
 export const RECENT: Release[] = [
   {
+    version: "0.279.1",
+    date: "2026-11-28",
+    pr: 5,
+    fork: true,
+    headline: "Outdated or partial AI results no longer overwrite good ones",
+    summary:
+      "Four ways a slow or struggling AI model could quietly damage good results, closed.\n\nIf a recording was transcribed again while its tags or its search index were still being worked out for the previous transcript, the older answer could arrive last and overwrite the newer one. Both now check, just before saving, that their transcript is still the current one, and drop an outdated answer.\n\nAn embedding service that answered with fewer results than it was asked for used to replace a working search index with one most of whose passages could no longer be found by meaning. That answer is now refused and the existing index is kept.\n\nWhen the meeting minutes failed to generate, a meeting type's additional formulas were started anyway, so on a model that was already struggling they failed too, and any that read the minutes found none. They now start only once the minutes are saved. And when the live update to your browser could not be sent after tags or minutes were saved, the matching webhook for your automations is no longer skipped.",
+    fixed: [
+      "Tags and the search index from an older transcript could overwrite those of a newer one when a re-transcription finished during the model call",
+      "A partial answer from the embedding service replaced a working search index; the existing index is now kept",
+      "A meeting type's additional formulas started even when the minutes failed to generate",
+      "A failed browser update after tags or minutes were saved skipped the tags_ready or minutes_ready webhook",
+    ],
+  },
+  {
     version: "0.279.0",
     date: "2026-11-28",
     pr: 4,

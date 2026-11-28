@@ -77,6 +77,22 @@ public static class TagsProcessor
 
             var extracted = await client.ExtractAsync(cfg, segs, template, ct);
 
+            // The guard above ran before the model call, which can take minutes: a re-transcription may have
+            // finished meanwhile. Check again right before replacing, so an answer about a transcript that is no
+            // longer current cannot overwrite the tags of the one that is (or mark them done in its place).
+            var latestAfterCall = await db.Transcriptions
+                .Where(t => t.RecordingId == rec.Id)
+                .OrderByDescending(t => t.Version)
+                .Select(t => (Guid?)t.Id)
+                .FirstOrDefaultAsync(ct);
+            if (latestAfterCall != job.TranscriptionId)
+            {
+                logger.LogInformation(
+                    "Discarding tags for recording {RecordingId}: transcription {TranscriptionId} was superseded during the call",
+                    rec.Id, job.TranscriptionId);
+                return;
+            }
+
             // Replace only AFTER a successful extraction so a failed re-run keeps the previous set - and
             // replace only the SUGGESTIONS. Adopted tags are the user's own and must survive a
             // re-transcription; dismissals are tombstones that stop a word coming back here.
@@ -135,8 +151,9 @@ public static class TagsProcessor
             rec.TagsExtractedAt = DateTimeOffset.UtcNow;
 
             await db.SaveChangesAsync(ct);
-            // Nudge the browser to refetch (status is unchanged — tags don't own the recording status).
-            await hub.NotifyStatusAsync(rec.UserId, rec.Id, rec.Status.ToString());
+            // Nudge the browser to refetch (status is unchanged — tags don't own the recording status). Best
+            // effort: the tags are committed, and a failed nudge must not swallow the webhook below.
+            await NotifyBestEffortAsync(hub, rec, logger);
             await PublishTagsReadyAsync(
                 db, webhooks, publicUrl, rec, newTags, logger, ct);
         }
@@ -146,6 +163,12 @@ public static class TagsProcessor
             // tag extraction didn't run. Log and leave status, tags, and TagsExtractedAt untouched.
             logger.LogError(ex, "Tag extraction failed for recording {RecordingId}", rec.Id);
         }
+    }
+
+    private static async Task NotifyBestEffortAsync(IHubContext<TranscriptionHub> hub, Recording rec, ILogger logger)
+    {
+        try { await hub.NotifyStatusAsync(rec.UserId, rec.Id, rec.Status.ToString()); }
+        catch (Exception ex) { logger.LogWarning(ex, "Could not notify tag completion for recording {RecordingId}", rec.Id); }
     }
 
     private static Task<string?> OwnerEmailAsync(DiarizDbContext db, Guid userId, CancellationToken ct) =>

@@ -37,6 +37,7 @@ public static class MeetingMinutesProcessor
             LlmCallKind.MeetingMinutes, rec.UserId, await OwnerEmailAsync(db, rec.UserId, ct),
             rec.Id, rec.Name ?? rec.Title);
 
+        var minutesSaved = false;
         try
         {
             var transcription = await db.Transcriptions
@@ -102,8 +103,11 @@ public static class MeetingMinutesProcessor
             minutes.CreatedAt = DateTimeOffset.UtcNow;
 
             await db.SaveChangesAsync(ct);
-            // Nudge the browser to refetch (status is unchanged — minutes don't own the recording status).
-            await hub.NotifyStatusAsync(rec.UserId, rec.Id, rec.Status.ToString());
+            minutesSaved = true;
+            // Nudge the browser to refetch (status is unchanged — minutes don't own the recording status). Best
+            // effort: the minutes are committed, and a failed nudge must not cost the webhook or the formulas.
+            try { await hub.NotifyStatusAsync(rec.UserId, rec.Id, rec.Status.ToString()); }
+            catch (Exception ex) { logger.LogWarning(ex, "Could not notify minutes for recording {RecordingId}", rec.Id); }
 
             string? meetingTypeName = null;
             if (rec.MeetingTypeId is { } typeId)
@@ -122,9 +126,11 @@ public static class MeetingMinutesProcessor
         }
 
         // The meeting type's ADDITIONAL formulas, after the minutes are saved (so one may legitimately declare
-        // the Minutes context and read them). Outside the try: a primary failure doesn't cancel them, and a
-        // failure here can't undo minutes that were written.
-        await EnqueueAdditionalFormulasAsync(db, queue, hub, rec, logger, ct);
+        // the Minutes context and read them). Only when they were: a formula reading the minutes would find none,
+        // and when generation failed because the model is struggling the formulas would only fail the same way.
+        // Outside the try, so a failure here can't undo minutes that were written.
+        if (minutesSaved)
+            await EnqueueAdditionalFormulasAsync(db, queue, hub, rec, logger, ct);
     }
 
     private static Task<string?> OwnerEmailAsync(DiarizDbContext db, Guid userId, CancellationToken ct) =>
