@@ -33,6 +33,16 @@ function renderSection() {
   );
 }
 
+/// What Save sends for the AI-step defaults when the user has not touched them (the fixture has none, so they
+/// read as the server default: all on).
+const ALL_ON = {
+  defaultAutoGenerateSummary: true,
+  defaultAutoGenerateMinutes: true,
+  defaultAutoExtractActions: true,
+  defaultAutoExtractTags: true,
+  defaultAutoGenerateEmbeddings: true,
+};
+
 /// The panel has no Save of its own any more - it registers one with the modal footer.
 const saveButton = () => screen.getByRole("button", { name: /save changes/i });
 
@@ -121,6 +131,7 @@ describe("RecordingsSection", () => {
         placementMode: "SpecificFolder", placementSectionId: "sec-1",
         calendarAutoStopEnabled: false, calendarAutoStopAfterMinutes: 3, calendarSilenceStopSeconds: 30,
         autoMergeSpeakerSegments: false,
+        ...ALL_ON,
       }),
     );
   });
@@ -173,6 +184,7 @@ describe("RecordingsSection", () => {
       placementMode: "SpecificFolder", placementSectionId: "sec-1",
       calendarAutoStopEnabled: false, calendarAutoStopAfterMinutes: 3, calendarSilenceStopSeconds: 30,
       autoMergeSpeakerSegments: false,
+      ...ALL_ON,
     });
     expect(arg).not.toHaveProperty("apiBase");
     expect(arg).not.toHaveProperty("toolsEnabled");
@@ -193,7 +205,7 @@ describe("RecordingsSection", () => {
     fireEvent.click(saveButton());
 
     await waitFor(() =>
-      expect(api.updateUserSettings).toHaveBeenCalledWith({ placementMode: "SpecificFolder", placementSectionId: null, calendarAutoStopEnabled: false, calendarAutoStopAfterMinutes: 3, calendarSilenceStopSeconds: 30, autoMergeSpeakerSegments: false }),
+      expect(api.updateUserSettings).toHaveBeenCalledWith({ placementMode: "SpecificFolder", placementSectionId: null, calendarAutoStopEnabled: false, calendarAutoStopAfterMinutes: 3, calendarSilenceStopSeconds: 30, autoMergeSpeakerSegments: false, ...ALL_ON }),
     );
   });
 
@@ -206,7 +218,7 @@ describe("RecordingsSection", () => {
     fireEvent.click(saveButton());
 
     await waitFor(() =>
-      expect(api.updateUserSettings).toHaveBeenCalledWith({ placementMode: "Ungrouped", placementSectionId: null, calendarAutoStopEnabled: false, calendarAutoStopAfterMinutes: 3, calendarSilenceStopSeconds: 30, autoMergeSpeakerSegments: false }),
+      expect(api.updateUserSettings).toHaveBeenCalledWith({ placementMode: "Ungrouped", placementSectionId: null, calendarAutoStopEnabled: false, calendarAutoStopAfterMinutes: 3, calendarSilenceStopSeconds: 30, autoMergeSpeakerSegments: false, ...ALL_ON }),
     );
   });
 
@@ -300,6 +312,7 @@ describe("RecordingsSection", () => {
         placementMode: "SelectedFolder", placementSectionId: null,
         calendarAutoStopEnabled: true, calendarAutoStopAfterMinutes: 10, calendarSilenceStopSeconds: 90,
         autoMergeSpeakerSegments: false,
+        ...ALL_ON,
       });
     });
 
@@ -429,6 +442,52 @@ describe("RecordingsSection", () => {
           expect.objectContaining({ autoMergeSpeakerSegments: true }),
         ),
       );
+    });
+  });
+
+  describe("AI steps after transcription", () => {
+    it("lists the five steps as switches, on unless the user turned them off", async () => {
+      (api.getUserSettings as ReturnType<typeof vi.fn>).mockResolvedValue({
+        ...settings,
+        defaultAutoGenerateSummary: false,
+        defaultAutoGenerateMinutes: true,
+        defaultAutoExtractActions: true,
+        defaultAutoExtractTags: false,
+        defaultAutoGenerateEmbeddings: true,
+      });
+      renderSection();
+
+      expect(await screen.findByText("AI steps after transcription")).toBeTruthy();
+      const state = (name: string) => screen.getByRole("switch", { name }).getAttribute("aria-checked");
+      expect(state("Generate summary")).toBe("false");
+      expect(state("Generate meeting minutes")).toBe("true");
+      expect(state("Extract action items")).toBe("true");
+      expect(state("Extract tags")).toBe("false");
+      expect(state("Generate embeddings (RAG)")).toBe("true");
+    });
+
+    it("saves a changed step with the rest of the tab", async () => {
+      renderSection();
+      fireEvent.click(await screen.findByRole("switch", { name: "Generate summary" }));
+      fireEvent.click(screen.getByRole("switch", { name: "Generate embeddings (RAG)" }));
+      fireEvent.click(saveButton());
+
+      await waitFor(() => expect(api.updateUserSettings).toHaveBeenCalled());
+      expect((api.updateUserSettings as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({
+        ...ALL_ON,
+        defaultAutoGenerateSummary: false,
+        defaultAutoGenerateEmbeddings: false,
+      });
+    });
+
+    it("counts a switched step as an unsaved change, and clears it when switched back", async () => {
+      renderSection();
+      const tags = await screen.findByRole("switch", { name: "Extract tags" });
+
+      fireEvent.click(tags);
+      expect(screen.getByText(/unsaved changes/i)).toBeTruthy();
+      fireEvent.click(tags);
+      expect(screen.queryByText(/unsaved changes/i)).toBeNull();
     });
   });
 });

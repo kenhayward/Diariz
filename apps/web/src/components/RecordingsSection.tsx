@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { ALL_PROCESSING_ON, PROCESSING_STEPS, type RecordingProcessingOptions } from "../lib/recordingProcessing";
 import { api, apiErrorMessage } from "../lib/api";
 import type { RecordingPlacementMode } from "../lib/types";
 import { sectionPathLabel } from "../lib/sectionTree";
@@ -41,6 +42,12 @@ interface Baseline {
   afterMinutes: number;
   silenceSeconds: number;
   autoMergeSpeakerSegments: boolean;
+  /// The AI steps new recordings run by default.
+  processing: RecordingProcessingOptions;
+}
+
+function sameProcessing(a: RecordingProcessingOptions, b: RecordingProcessingOptions): boolean {
+  return PROCESSING_STEPS.every(([key]) => a[key] === b[key]);
 }
 
 /// Recordings tab: where a new recording lands in the user's Personal room (Ungrouped / the selected folder /
@@ -66,6 +73,9 @@ export default function RecordingsSection() {
   const [silenceSeconds, setSilenceSeconds] = useState(String(DEFAULT_SILENCE_SECONDS));
   // How a finished transcript is shaped, rather than how a recording is captured or filed.
   const [autoMerge, setAutoMerge] = useState(false);
+  // Which AI steps a new recording runs when its creator does not choose - and what the recorder's AI
+  // picker starts from.
+  const [processing, setProcessing] = useState<RecordingProcessingOptions>(ALL_PROCESSING_ON);
   const [error, setError] = useState<string | null>(null);
   const [savedOnce, setSavedOnce] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -95,6 +105,13 @@ export default function RecordingsSection() {
       afterMinutes: data.calendarAutoStopAfterMinutes ?? DEFAULT_AFTER_MINUTES,
       silenceSeconds: data.calendarSilenceStopSeconds ?? DEFAULT_SILENCE_SECONDS,
       autoMergeSpeakerSegments: data.autoMergeSpeakerSegments ?? false,
+      processing: {
+        autoGenerateSummary: data.defaultAutoGenerateSummary ?? true,
+        autoGenerateMinutes: data.defaultAutoGenerateMinutes ?? true,
+        autoExtractActions: data.defaultAutoExtractActions ?? true,
+        autoExtractTags: data.defaultAutoExtractTags ?? true,
+        autoGenerateEmbeddings: data.defaultAutoGenerateEmbeddings ?? true,
+      },
     };
     setSeededFrom(data);
     setPlacementMode(next.placementMode);
@@ -103,6 +120,7 @@ export default function RecordingsSection() {
     setAfterMinutes(String(next.afterMinutes));
     setSilenceSeconds(String(next.silenceSeconds));
     setAutoMerge(next.autoMergeSpeakerSegments);
+    setProcessing(next.processing);
     setBaseline(next);
   }
 
@@ -115,6 +133,7 @@ export default function RecordingsSection() {
     afterMinutes: positiveOr(afterMinutes, DEFAULT_AFTER_MINUTES),
     silenceSeconds: positiveOr(silenceSeconds, DEFAULT_SILENCE_SECONDS),
     autoMergeSpeakerSegments: autoMerge,
+    processing,
   };
   const dirty =
     baseline !== null &&
@@ -123,7 +142,8 @@ export default function RecordingsSection() {
       current.calendarAutoStop !== baseline.calendarAutoStop ||
       current.afterMinutes !== baseline.afterMinutes ||
       current.silenceSeconds !== baseline.silenceSeconds ||
-      current.autoMergeSpeakerSegments !== baseline.autoMergeSpeakerSegments);
+      current.autoMergeSpeakerSegments !== baseline.autoMergeSpeakerSegments ||
+      !sameProcessing(current.processing, baseline.processing));
 
   // The panel shows the chosen folder's full path unconditionally - the old inline picker could only show
   // a folder that happened to be at its current drill level, so a deeply nested choice looked unset.
@@ -159,6 +179,11 @@ export default function RecordingsSection() {
         calendarAutoStopAfterMinutes: current.afterMinutes,
         calendarSilenceStopSeconds: current.silenceSeconds,
         autoMergeSpeakerSegments: current.autoMergeSpeakerSegments,
+        defaultAutoGenerateSummary: current.processing.autoGenerateSummary,
+        defaultAutoGenerateMinutes: current.processing.autoGenerateMinutes,
+        defaultAutoExtractActions: current.processing.autoExtractActions,
+        defaultAutoExtractTags: current.processing.autoExtractTags,
+        defaultAutoGenerateEmbeddings: current.processing.autoGenerateEmbeddings,
       });
       qc.invalidateQueries({ queryKey: ["user-settings"] });
       // Show the coerced values, so a field left blank reads as the default that was actually stored.
@@ -361,6 +386,40 @@ export default function RecordingsSection() {
               />
             </button>
           </div>
+        </div>
+
+        {/* Which AI steps run once a recording is transcribed, unless it was given its own choice in the
+            recorder's AI picker. Every step also still needs its model to be configured. */}
+        <div className="overflow-hidden rounded-lg border dark:border-gray-700">
+          <div className="px-4 py-3.5">
+            <h3 className="text-[15px] font-semibold dark:text-gray-100">{t("processingHeading")}</h3>
+            <p className="mt-1 text-[13px] text-pretty text-gray-500 dark:text-gray-400">{t("processingBody")}</p>
+          </div>
+          {PROCESSING_STEPS.map(([key, labelKey]) => (
+            <div
+              key={key}
+              className="flex items-center justify-between gap-5 border-t px-4 py-2.5 dark:border-gray-700"
+            >
+              <span className="text-[14px] dark:text-gray-200">{tWorkspace(labelKey)}</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={processing[key]}
+                aria-label={tWorkspace(labelKey)}
+                onClick={() => setProcessing((cur) => ({ ...cur, [key]: !cur[key] }))}
+                className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
+                  processing[key] ? "bg-blue-600" : "bg-gray-300 dark:bg-gray-700"
+                }`}
+              >
+                <span
+                  aria-hidden
+                  className={`absolute top-[3px] h-[18px] w-[18px] rounded-full bg-white transition-[left] ${
+                    processing[key] ? "left-[23px]" : "left-[3px]"
+                  }`}
+                />
+              </button>
+            </div>
+          ))}
         </div>
       </div>
 

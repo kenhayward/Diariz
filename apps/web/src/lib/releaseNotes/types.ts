@@ -5,6 +5,8 @@ export interface Release {
   version: string;
   date: string; // ISO yyyy-mm-dd
   pr?: number;
+  /// Made on the Filcronet fork: `pr` is a fork PR number. Absent = an upstream release and PR.
+  fork?: boolean;
   headline: string;
   summary: string; // markdown; PR-level detail
   added?: string[];

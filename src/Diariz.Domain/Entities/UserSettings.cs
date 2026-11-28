@@ -33,6 +33,12 @@ public class UserSettings
     /// that is not their own.</summary>
     public string? TranscriptionLanguage { get; set; }
 
+    /// <summary>The language the AI writes this user's recording content in - summaries and titles, minutes,
+    /// action items, tags, folder summaries and formulas (BCP-47, from the supported list). Null = say nothing
+    /// and let the model choose, as before the setting existed. Chat, translation and OCR are unaffected:
+    /// each has its own idea of the right language. Applied by <c>LlmOutputLanguageHandler</c>.</summary>
+    public string? AiOutputLanguage { get; set; }
+
     /// <summary>Google OAuth refresh token (offline access to the user's Calendar), encrypted at rest —
     /// never returned to clients. Null = the user hasn't connected Google data access.</summary>
     public string? GoogleRefreshTokenEncrypted { get; set; }
@@ -114,6 +120,26 @@ public class UserSettings
     /// version, so it is opted into rather than assumed. Turning it off and re-transcribing is the way back
     /// to granular segments.</summary>
     public bool AutoMergeSpeakerSegments { get; set; }
+
+    // ---- AI steps for new recordings ----
+    // What a new recording's Recording.Auto* flags are set to when the client creating it does not say (the
+    // REST API, MCP, n8n, the desktop app, a calendar join) and what the web recorder's AI popover starts from.
+    // All on by default, so nothing changes for a user who never opens the setting.
+
+    /// <summary>Summarise new recordings (which also names them).</summary>
+    public bool DefaultAutoGenerateSummary { get; set; } = true;
+
+    /// <summary>Generate meeting minutes for new recordings.</summary>
+    public bool DefaultAutoGenerateMinutes { get; set; } = true;
+
+    /// <summary>Extract action items from new recordings.</summary>
+    public bool DefaultAutoExtractActions { get; set; } = true;
+
+    /// <summary>Extract tags from new recordings.</summary>
+    public bool DefaultAutoExtractTags { get; set; } = true;
+
+    /// <summary>Index new recordings for semantic search and chat.</summary>
+    public bool DefaultAutoGenerateEmbeddings { get; set; } = true;
 
     // ---- Chat ----
 

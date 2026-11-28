@@ -308,6 +308,8 @@ builder.Services.AddSingleton<ILlmUsageSink>(sp => sp.GetRequiredService<Channel
 builder.Services.AddHostedService<LlmUsageWriter>();
 builder.Services.AddTransient<LlmTelemetryHandler>();
 builder.Services.AddTransient<LlmRetryHandler>();
+builder.Services.AddSingleton<IOutputLanguageResolver, OutputLanguageResolver>();
+builder.Services.AddTransient<LlmOutputLanguageHandler>();
 
 /// <param name="retry">Whether a refusal likely to clear on its own is tried again - see
 /// <see cref="LlmRetryHandler"/>. On for everything that runs unattended, where a one-second blip used to
@@ -328,6 +330,10 @@ IHttpClientBuilder AddLlmClient<TClient, TImplementation>(
     // Break letter runs a model's tokenizer cannot split (issue #841) - OUTSIDE the retry, so a retried
     // attempt resends the rewritten body, and outside telemetry, so the usage log records what was sent.
     http = http.AddHttpMessageHandler(() => new LongLetterRunHandler());
+
+    // Write recording content in the user's chosen language (UserSettings.AiOutputLanguage). Also outside the
+    // retry, so a retried attempt resends the instruction, and outside telemetry, which records what was sent.
+    http = http.AddHttpMessageHandler<LlmOutputLanguageHandler>();
 
     // Retry OUTSIDE telemetry (added first = outermost), so each attempt is timed and recorded as its own
     // row. A retry that hid its attempts would make the usage log understate what the platform spent.

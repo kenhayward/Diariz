@@ -718,8 +718,13 @@ public class FakeJobQueue : IJobQueue
         return Task.CompletedTask;
     }
 
+    /// <summary>Makes the minutes enqueue fail, for the same reason as <see cref="ThrowOnSummarizationEnqueue"/>:
+    /// a caller that cleared a protection flag ahead of queueing must put it back when the queue refuses.</summary>
+    public Exception? ThrowOnMeetingMinutesEnqueue { get; set; }
+
     public Task EnqueueMeetingMinutesAsync(MeetingMinutesJob job, CancellationToken ct = default)
     {
+        if (ThrowOnMeetingMinutesEnqueue is not null) throw ThrowOnMeetingMinutesEnqueue;
         MeetingMinutesEnqueued.Add(job);
         return Task.CompletedTask;
     }
@@ -973,18 +978,23 @@ public sealed class FakeFormulaRunner : IFormulaRunner
 /// </summary>
 public sealed class FakeHubContext : IHubContext<TranscriptionHub>
 {
-    private readonly FakeHubClients _clients = new();
+    private readonly FakeHubClients _clients;
+    public FakeHubContext() => _clients = new FakeHubClients(() => ThrowOnSend);
     public List<SentMessage> Sent => _clients.Sent;
+
+    /// <summary>When set, every send throws it - a SignalR backplane that is down, so a test can pin that a
+    /// failed browser nudge does not cost the work that came before or after it.</summary>
+    public Exception? ThrowOnSend { get; set; }
 
     public IHubClients Clients => _clients;
     public IGroupManager Groups { get; } = new FakeGroupManager();
 
     public sealed record SentMessage(string? Group, string Method, object?[] Args);
 
-    private sealed class FakeHubClients : IHubClients
+    private sealed class FakeHubClients(Func<Exception?> throwOnSend) : IHubClients
     {
         public List<SentMessage> Sent { get; } = new();
-        private IClientProxy Proxy(string? group) => new FakeClientProxy(group, Sent);
+        private IClientProxy Proxy(string? group) => new FakeClientProxy(group, Sent, throwOnSend);
 
         public IClientProxy All => Proxy(null);
         public IClientProxy AllExcept(IReadOnlyList<string> excluded) => Proxy(null);
@@ -997,10 +1007,11 @@ public sealed class FakeHubContext : IHubContext<TranscriptionHub>
         public IClientProxy Users(IReadOnlyList<string> userIds) => Proxy(null);
     }
 
-    private sealed class FakeClientProxy(string? group, List<SentMessage> sink) : IClientProxy
+    private sealed class FakeClientProxy(string? group, List<SentMessage> sink, Func<Exception?> throwOnSend) : IClientProxy
     {
         public Task SendCoreAsync(string method, object?[] args, CancellationToken ct = default)
         {
+            if (throwOnSend() is { } ex) throw ex;
             sink.Add(new SentMessage(group, method, args));
             return Task.CompletedTask;
         }

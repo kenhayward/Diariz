@@ -67,12 +67,36 @@ public static class EmbeddingProcessor
         var inputs = drafts.Select(d => cfg.DocumentPrefix + d.Text).ToList();
         var vectors = await client.EmbedAsync(cfg, inputs, ct);
 
+        // A struggling endpoint can answer with fewer vectors than inputs, or empty ones. Storing that would
+        // replace a working index with chunks most of which can no longer be found by meaning, so refuse it and
+        // keep what is there; the worker logs the failure, and the next (re)transcription or a Regenerate AI
+        // rebuilds the index.
+        if (vectors.Count < drafts.Count || vectors.Take(drafts.Count).Any(v => v is not { Length: > 0 }))
+            throw new InvalidOperationException(
+                $"The embedding service returned {vectors.Take(drafts.Count).Count(v => v is { Length: > 0 })} usable vector(s) for " +
+                $"{drafts.Count} chunk(s); the existing index for recording {rec.Id} was kept.");
+
+        // The model call can take a while, and a re-transcription may have finished meanwhile: its own job owns
+        // the index now, so an older job's result must not overwrite it.
+        var latestId = await db.Transcriptions
+            .Where(t => t.RecordingId == rec.Id && !t.IsProvisional)
+            .OrderByDescending(t => t.Version)
+            .Select(t => (Guid?)t.Id)
+            .FirstOrDefaultAsync(ct);
+        if (latestId != transcription.Id)
+        {
+            logger.LogInformation(
+                "Skipping embeddings for recording {RecordingId}: transcription {TranscriptionId} was superseded",
+                rec.Id, transcription.Id);
+            return;
+        }
+
         var now = DateTimeOffset.UtcNow;
         var fresh = new List<TranscriptChunk>(drafts.Count);
         for (var i = 0; i < drafts.Count; i++)
         {
             var d = drafts[i];
-            var vec = i < vectors.Count ? vectors[i] : null;
+            var vec = vectors[i];
             fresh.Add(new TranscriptChunk
             {
                 Id = Guid.NewGuid(),
@@ -84,7 +108,7 @@ public static class EmbeddingProcessor
                 EndMs = d.EndMs,
                 SpeakerLabels = string.Join(", ", d.Speakers),
                 Text = d.Text,
-                Embedding = vec is { Length: > 0 } ? new Vector(vec) : null,
+                Embedding = new Vector(vec),
                 CreatedAt = now,
             });
         }

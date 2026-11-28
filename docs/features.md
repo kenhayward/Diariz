@@ -644,6 +644,30 @@ your own recording is never gated.
 re-create them, or **email them to yourself** (optionally with the recording's attachments). The minutes also
 travel with the emailed transcript and the Markdown/text/RTF downloads. The Meeting Minutes panel is always
 available (collapsed) with a refresh button to generate them on any recording.
+- **Regenerate AI** on a recording you own re-runs any combination of the **summary, meeting minutes, action
+items, tags and search index** on the transcript you already have, without transcribing the audio again - one
+model call per step instead of a GPU pass, so it is the cheap way to refresh a recording after changing a model or a
+prompt, or to fill in a step that failed. A hand-edited summary or set of minutes is replaced only if you tick a box
+consenting to it. Re-extracting action items keeps the pinned ones and replaces the rest (like the Extract button);
+asked together with the minutes, the minutes are regenerated after the actions so they list the new set. If the
+work cannot be queued, nothing that was not queued changes - a recording is never left stuck on Summarising. The
+same operation is `POST /api/recordings/{id}/process-ai` for integrations and the n8n node.
+- **AI steps per recording.** The recorder's **AI** menu lists the five steps that can run once a recording is
+transcribed - summary, meeting minutes, action items, tags and the search index - and the take runs only the ticked
+ones. It starts from your defaults in **Settings > Recordings > AI steps after transcription**, is locked while
+recording (the take keeps what it started with), and also applies to files uploaded from the recorder. Everything that
+creates a recording without asking - the REST API, MCP, n8n, the desktop app, a calendar join - uses those defaults,
+which are all on unless you change them, so nobody's recordings change until they opt out. Each step still needs its
+model configured; voiceprints always run. Turning the summary off also means a new recording is not named
+automatically. A step skipped at the time can be run later with **Regenerate AI**. Upload and live-begin accept the
+five as optional fields (`autoGenerateSummary`, `autoGenerateMinutes`, `autoExtractActions`, `autoExtractTags`,
+`autoGenerateEmbeddings`).
+- **Language of AI content.** A profile setting chooses the language the AI writes summaries and titles, meeting
+minutes, action items, tags, folder summaries and formulas in, whatever language the meeting was held in - so a local
+model that drifts into English on an Italian meeting stays in Italian, and all the steps agree. Names, acronyms and any
+structure a prompt requires are kept as they are. Not set (the default), nothing is added to any prompt. Chat,
+translations and screenshot text are not affected. It applies to content generated from then on; **Regenerate AI**
+rewrites an existing recording in the new language.
 - **Meeting types: minutes are a formula.** A **meeting type** is *presentation and selection* — a name, group,
 icon, colour, and the **framing** you give the model ("this is a customer call; keep it suitable to send back to
 them"). It carries **no prompts of its own**: it names the **formula** whose template generates the minutes, plus

@@ -210,6 +210,16 @@ public class DiarizDbContext(DbContextOptions<DiarizDbContext> options)
             e.Ignore(r => r.IsAudioProtected); // computed from AudioProtectedAt, not stored
             e.Property(r => r.Title).HasMaxLength(512);
             e.Property(r => r.Name).HasMaxLength(512);
+            // The AI-step flags are real column defaults of true, so the migration that adds them leaves every
+            // existing recording (and its re-transcriptions) processed exactly as before. The sentinel is true,
+            // not the CLR default false: EF omits a column on INSERT only when the value equals the sentinel, so
+            // a recording that opted out (false) is always written and never silently turned back on by the
+            // store default - the trap issue #680 hit with RecordingPlacementMode.
+            ProcessingFlag(e.Property(r => r.AutoGenerateSummary));
+            ProcessingFlag(e.Property(r => r.AutoGenerateMinutes));
+            ProcessingFlag(e.Property(r => r.AutoExtractActions));
+            ProcessingFlag(e.Property(r => r.AutoExtractTags));
+            ProcessingFlag(e.Property(r => r.AutoGenerateEmbeddings));
             e.HasMany(r => r.Transcriptions)
                 .WithOne(t => t.Recording!)
                 .HasForeignKey(t => t.RecordingId)
@@ -733,6 +743,12 @@ public class DiarizDbContext(DbContextOptions<DiarizDbContext> options)
                 .HasDefaultValue(Entities.UserSettings.DefaultCalendarAutoStopAfterMinutes);
             e.Property(s => s.CalendarSilenceStopSeconds)
                 .HasDefaultValue(Entities.UserSettings.DefaultCalendarSilenceStopSeconds);
+            // Same rule as the Recording.Auto* flags they seed: true by default, and a false always written.
+            ProcessingFlag(e.Property(s => s.DefaultAutoGenerateSummary));
+            ProcessingFlag(e.Property(s => s.DefaultAutoGenerateMinutes));
+            ProcessingFlag(e.Property(s => s.DefaultAutoExtractActions));
+            ProcessingFlag(e.Property(s => s.DefaultAutoExtractTags));
+            ProcessingFlag(e.Property(s => s.DefaultAutoGenerateEmbeddings));
             e.Property(s => s.JobTitle).HasMaxLength(256);
             e.Property(s => s.CompanyName).HasMaxLength(256);
             e.Property(s => s.LinkedIn).HasMaxLength(256);
@@ -1025,4 +1041,9 @@ public class DiarizDbContext(DbContextOptions<DiarizDbContext> options)
                 .HasForeignKey(c => c.SectionId).OnDelete(DeleteBehavior.SetNull);
         });
     }
+
+    /// <summary>An AI-step switch that is on unless explicitly turned off: store default true, sentinel true
+    /// (see the Recording configuration for why the sentinel matters).</summary>
+    private static void ProcessingFlag(Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<bool> property) =>
+        property.HasDefaultValue(true).HasSentinel(true);
 }
