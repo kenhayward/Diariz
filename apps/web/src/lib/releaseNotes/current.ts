@@ -9,6 +9,19 @@ import type { Release } from "./types";
 /// safety net rather than the trigger; the historical epochs average 16.
 export const RECENT: Release[] = [
   {
+    version: "0.277.1",
+    date: "2026-11-28",
+    pr: 2,
+    fork: true,
+    headline: "This build is the Filcronet fork: source and release links point at it",
+    summary:
+      "Diariz here runs from the Filcronet fork of the project, and from now on that is where its changes are made. The About box's source link now opens the fork, which is the code actually running, rather than the project it was forked from. On the release notes, releases made before the fork still link to their original pull requests, and releases made on the fork link to the fork's own, which are numbered from 1 again. Nothing else changes.",
+    changed: [
+      "The About box links to the fork's source code",
+      "Release notes link each release to the pull request where it was made: the original project's for earlier releases, the fork's for releases made on the fork",
+    ],
+  },
+  {
     version: "0.277.0",
     date: "2026-11-09",
     pr: 882,

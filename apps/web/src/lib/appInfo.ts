@@ -4,7 +4,17 @@
 /// tree-shaking it away rather than on the module graph. Now it is structural.
 
 export const TAGLINE = "Smart Meeting Transcription";
-export const GITHUB_URL = "https://github.com/kenhayward/Diariz";
+/// The source of this build: the Filcronet fork. The About box links here (AGPL: the code actually running).
+export const GITHUB_URL = "https://github.com/marcocrotti69/Diariz";
+/// The project the fork was taken from. Releases made before the fork were merged there.
+export const UPSTREAM_GITHUB_URL = "https://github.com/kenhayward/Diariz";
+
+/// Where a release's PR lives: upstream for releases made before the fork (their numbers are upstream PR
+/// numbers), the fork for releases marked `fork` (numbered by the fork's own PRs, which restart from 1).
+export function pullRequestUrl(release: { pr?: number; fork?: boolean }): string | null {
+  if (release.pr == null) return null;
+  return `${release.fork ? GITHUB_URL : UPSTREAM_GITHUB_URL}/pull/${release.pr}`;
+}
 export const COPYRIGHT = "© Ken Hayward";
 export const LICENSE = "AGPL-3.0";
 
