@@ -115,6 +115,26 @@ public class UserSettings
     /// to granular segments.</summary>
     public bool AutoMergeSpeakerSegments { get; set; }
 
+    // ---- AI steps for new recordings ----
+    // What a new recording's Recording.Auto* flags are set to when the client creating it does not say (the
+    // REST API, MCP, n8n, the desktop app, a calendar join) and what the web recorder's AI popover starts from.
+    // All on by default, so nothing changes for a user who never opens the setting.
+
+    /// <summary>Summarise new recordings (which also names them).</summary>
+    public bool DefaultAutoGenerateSummary { get; set; } = true;
+
+    /// <summary>Generate meeting minutes for new recordings.</summary>
+    public bool DefaultAutoGenerateMinutes { get; set; } = true;
+
+    /// <summary>Extract action items from new recordings.</summary>
+    public bool DefaultAutoExtractActions { get; set; } = true;
+
+    /// <summary>Extract tags from new recordings.</summary>
+    public bool DefaultAutoExtractTags { get; set; } = true;
+
+    /// <summary>Index new recordings for semantic search and chat.</summary>
+    public bool DefaultAutoGenerateEmbeddings { get; set; } = true;
+
     // ---- Chat ----
 
     /// <summary>The model this user last chose in the chat picker, or null to follow the platform's chat

@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { api, apiErrorMessage, getToken } from "../lib/api";
+import {
+  PROCESSING_STEPS,
+  useRecordingProcessingDefaults,
+  type RecordingProcessingOptions,
+} from "../lib/recordingProcessing";
 import { userIdFromToken, fullNameFromToken } from "../lib/jwt";
 import {
   getStream,
@@ -249,6 +254,16 @@ export default function Recorder({
   // True once we've asked the browser for mic access to reveal device labels (on first picker focus).
   // Used to show the "no microphone detected" hint only after an attempt that came back empty.
   const [labelsTried, setLabelsTried] = useState(false);
+  // The AI steps to run after transcription. The picker follows the user's defaults (Settings > Recordings)
+  // until they change it here; from then on their pick stands for the rest of this session.
+  const processingDefaults = useRecordingProcessingDefaults();
+  const [pickedProcessing, setPickedProcessing] = useState<RecordingProcessingOptions | null>(null);
+  const processingOptions = pickedProcessing ?? processingDefaults;
+  const processingOptionsRef = useRef(processingOptions);
+  processingOptionsRef.current = processingOptions;
+  // The options in force for the take in progress, frozen when Record was pressed.
+  const activeProcessingOptionsRef = useRef<RecordingProcessingOptions>(processingOptions);
+  const [showProcessingOptions, setShowProcessingOptions] = useState(false);
   const [recording, setRecording] = useState(false);
   // Paused mid-recording: capture is suspended (nothing recorded, mic muted) but the recorder is still live.
   const [paused, setPaused] = useState(false);
@@ -1186,6 +1201,9 @@ export default function Recorder({
     if (recordingRef.current) stop();
     if (pendingUploadRef.current) await pendingUploadRef.current;
 
+    // Freeze options for this take: changing the picker after capture starts cannot alter its processing.
+    activeProcessingOptionsRef.current = { ...processingOptionsRef.current };
+
     // Resolve which mic (if any) and whether to add system audio, from a tray command or the on-screen
     // controls. A tray "mic" with the current "No microphone" selection falls back to the default mic.
     let micSel: SourceSelection;
@@ -1295,6 +1313,7 @@ export default function Recorder({
             // take will overwrite, and one clock read keeps the live stamp and the fallback
             // upload's stamp identical rather than a few milliseconds apart.
             startedAt,
+            processingOptions: activeProcessingOptionsRef.current,
           }),
         upload: (recordingId, sessionId, chunk) =>
           api.putChunk(recordingId, chunk.sequence, chunk.blob, sessionId, chunk.startMs, chunk.endMs),
@@ -1550,7 +1569,7 @@ export default function Recorder({
         api.upload(blob, title, durationMs, source, pendingSectionRef.current, pendingRoomRef.current, {
           startedAt,
           endedAt,
-        }),
+        }, activeProcessingOptionsRef.current),
       );
       if (userId) await clearPendingRecording(userId);
       setPending(null);
@@ -1617,6 +1636,8 @@ export default function Recorder({
       const created = await retryOnGatewayError(() =>
         // Replay the stashed wall clock, not "now": a recording recovered on the next visit still happened when
         // it happened, and stamping it with the recovery moment would lose its meeting.
+        // No processing options: a recovered take's choice was not saved with it, so the server applies the
+        // user's defaults rather than whatever the picker happens to show now.
         api.upload(pending.blob, pending.title, pending.durationMs, pending.source, null, null, {
           startedAt: pending.startedAt,
           endedAt: pending.endedAt,
@@ -1694,7 +1715,7 @@ export default function Recorder({
   function onPickFiles(e: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
     e.target.value = ""; // let the user re-pick the same file later
-    uploads.uploadFiles(files);
+    uploads.uploadFiles(files, undefined, { ...processingOptionsRef.current });
   }
 
   // Prefer the named picker so the dialog's filter reads "Audio and video files" instead of Chromium's
@@ -1706,7 +1727,7 @@ export default function Recorder({
       fileRef.current?.click();
       return;
     }
-    if (files.length) uploads.uploadFiles(files);
+    if (files.length) uploads.uploadFiles(files, undefined, { ...processingOptionsRef.current });
   }
 
   // Keep the tray bridge pointed at the latest start/stop without reconnecting.
@@ -1858,6 +1879,39 @@ export default function Recorder({
             constraints={constraints}
             onToggleConstraint={toggleConstraint}
           />
+        </div>
+
+        {/* The AI steps for the next take and for files uploaded from here. Locked while recording: the take
+            in progress keeps the options it started with. */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setShowProcessingOptions((open) => !open)}
+            aria-expanded={showProcessingOptions}
+            aria-label={t("aiOptionsButtonLabel")}
+            className="rounded-lg border border-gray-300 bg-white px-2 py-2 text-xs font-medium text-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+          >
+            {t("aiOptionsButton", { count: Object.values(processingOptions).filter(Boolean).length })}
+          </button>
+          {showProcessingOptions && (
+            <div className="absolute left-0 top-full z-50 mt-2 w-72 rounded-lg border border-gray-200 bg-white p-3 shadow-xl dark:border-gray-700 dark:bg-gray-900">
+              <div className="mb-2 text-sm font-semibold text-gray-900 dark:text-gray-100">{t("aiOptionsTitle")}</div>
+              {PROCESSING_STEPS.map(([key, labelKey]) => (
+                <label key={key} className="flex cursor-pointer items-center gap-2 py-1 text-sm text-gray-800 dark:text-gray-200">
+                  <input
+                    type="checkbox"
+                    checked={processingOptions[key]}
+                    disabled={recording}
+                    onChange={(e) => setPickedProcessing({ ...processingOptions, [key]: e.target.checked })}
+                    className="h-4 w-4 accent-blue-600"
+                  />
+                  {t(labelKey)}
+                </label>
+              ))}
+              <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{t("aiOptionsLockedHint")}</p>
+              <button type="button" onClick={() => setShowProcessingOptions(false)} className="mt-2 rounded border px-3 py-1 text-xs dark:border-gray-600">{t("common:close")}</button>
+            </div>
+          )}
         </div>
 
         <RecordHero

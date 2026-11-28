@@ -3,7 +3,7 @@ import { Link, Navigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { renderMarkdown } from "../lib/markdown";
 import { useResizableWidth } from "../lib/useResizableWidth";
-import { GITHUB_URL, TAGLINE } from "../lib/appInfo";
+import { TAGLINE, pullRequestUrl } from "../lib/appInfo";
 import { RECENT, type Release } from "../lib/releaseNotes";
 import { EPOCHS } from "../lib/releaseNotes/epochs";
 import { ARCHIVE } from "../lib/releaseNotes/archive";
@@ -121,7 +121,7 @@ function ReleaseDetail({ release }: { release: Release }) {
         <span className="text-sm text-gray-500 dark:text-gray-400">{release.date}</span>
         {release.pr != null && (
           <a
-            href={`${GITHUB_URL}/pull/${release.pr}`}
+            href={pullRequestUrl(release) ?? undefined}
             target="_blank"
             rel="noopener noreferrer"
             className="text-sm text-blue-600 hover:underline dark:text-blue-400"

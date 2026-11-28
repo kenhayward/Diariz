@@ -82,7 +82,12 @@ public class UserSettingsController : ControllerBase
                 s?.CalendarAutoStopAfterMinutes ?? UserSettings.DefaultCalendarAutoStopAfterMinutes,
             CalendarSilenceStopSeconds:
                 s?.CalendarSilenceStopSeconds ?? UserSettings.DefaultCalendarSilenceStopSeconds,
-            AutoMergeSpeakerSegments: s?.AutoMergeSpeakerSegments ?? false);
+            AutoMergeSpeakerSegments: s?.AutoMergeSpeakerSegments ?? false,
+            DefaultAutoGenerateSummary: s?.DefaultAutoGenerateSummary ?? true,
+            DefaultAutoGenerateMinutes: s?.DefaultAutoGenerateMinutes ?? true,
+            DefaultAutoExtractActions: s?.DefaultAutoExtractActions ?? true,
+            DefaultAutoExtractTags: s?.DefaultAutoExtractTags ?? true,
+            DefaultAutoGenerateEmbeddings: s?.DefaultAutoGenerateEmbeddings ?? true);
     }
 
     [HttpPut]
@@ -170,6 +175,13 @@ public class UserSettingsController : ControllerBase
 
         // No clamping: it is a plain switch, unlike the two durations above.
         if (req.AutoMergeSpeakerSegments is { } autoMerge) s.AutoMergeSpeakerSegments = autoMerge;
+
+        // The AI steps new recordings run by default. Plain switches, each independent.
+        if (req.DefaultAutoGenerateSummary is { } summary) s.DefaultAutoGenerateSummary = summary;
+        if (req.DefaultAutoGenerateMinutes is { } minutes) s.DefaultAutoGenerateMinutes = minutes;
+        if (req.DefaultAutoExtractActions is { } actions) s.DefaultAutoExtractActions = actions;
+        if (req.DefaultAutoExtractTags is { } tags) s.DefaultAutoExtractTags = tags;
+        if (req.DefaultAutoGenerateEmbeddings is { } embeddings) s.DefaultAutoGenerateEmbeddings = embeddings;
 
         await _db.SaveChangesAsync();
         return NoContent();

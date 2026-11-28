@@ -725,5 +725,7 @@
   "llmUsageTruncatedHint": "Le modele a atteint sa limite de tokens avant de terminer. La reponse peut etre courte ou vide, meme si l'appel a reussi et que les tokens ont ete factures.",
   "transcriptionLanguage": "Langue de transcription",
   "transcriptionLanguageAuto": "- Detecter automatiquement -",
-  "transcriptionLanguageHint": "La langue habituellement parlee dans vos enregistrements. La detection par enregistrement peut echouer si le debut est silencieux. Chaque enregistrement peut toujours la remplacer."
+  "transcriptionLanguageHint": "La langue habituellement parlee dans vos enregistrements. La detection par enregistrement peut echouer si le debut est silencieux. Chaque enregistrement peut toujours la remplacer.",
+  "processingHeading": "Étapes IA après la transcription",
+  "processingBody": "Ce qui s'exécute une fois un nouvel enregistrement transcrit, sauf si vous choisissez autrement dans le menu IA de l'enregistreur. S'applique aussi aux enregistrements de l'application de bureau, du calendrier et de l'API. Sans résumé, les nouveaux enregistrements ne sont pas non plus nommés automatiquement. Vous pouvez lancer n'importe quelle étape plus tard avec Régénérer l'IA sur l'enregistrement."
 }

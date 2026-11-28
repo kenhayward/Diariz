@@ -49,10 +49,17 @@ export function selectedRanges(segments: IdSegmentLike[], ids: Iterable<string>)
   return merged;
 }
 
-/// The range currently playing at `ms` (start inclusive, end exclusive), or null when `ms` falls in a
-/// gap, exactly on a range end, or past the last range.
+/// How far before a range's start a position still counts as "in" it. Seeking to `start / 1000` does not
+/// read back exactly `start`: Chrome keeps currentTime in whole microseconds, truncated, and the float
+/// round trip loses the rest (seek to 8.097 s → currentTime 8.096999 → 8096.999 ms). Without this slack
+/// such a position falls just before the range, nextRangeStart() sends it back to the same start, and
+/// playback loops on that seek, so the speaker's audition stays silent.
+export const SEEK_TOLERANCE_MS = 5;
+
+/// The range currently playing at `ms` (start inclusive within SEEK_TOLERANCE_MS, end exclusive), or null
+/// when `ms` falls in a gap, exactly on a range end, or past the last range.
 export function rangeAt(ranges: PlayRange[], ms: number): PlayRange | null {
-  return ranges.find((r) => ms >= r.start && ms < r.end) ?? null;
+  return ranges.find((r) => ms >= r.start - SEEK_TOLERANCE_MS && ms < r.end) ?? null;
 }
 
 /// The start (ms) of the first range that begins strictly after `ms` — i.e. where to seek next. Returns

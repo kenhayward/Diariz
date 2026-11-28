@@ -87,6 +87,14 @@ describe("rangeAt", () => {
     expect(rangeAt(ranges, 1500)).toBeNull(); // gap
     expect(rangeAt(ranges, 9999)).toBeNull();
   });
+
+  it("counts a position just short of a start (seek read-back) as inside the range", () => {
+    // Real case: seek to 8.097 s, Chrome reads back 8.096999 s → 8096.999 ms. It must not re-seek forever.
+    const real = [{ start: 8097, end: 9178 }];
+    expect(rangeAt(real, 8.096999 * 1000)).toEqual({ start: 8097, end: 9178 });
+    expect(rangeAt(real, 8.097 * 1000)).toEqual({ start: 8097, end: 9178 }); // 8096.999999999999
+    expect(rangeAt(ranges, 1990)).toBeNull(); // still a gap well before the start
+  });
 });
 
 describe("nextRangeStart", () => {
