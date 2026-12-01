@@ -11,7 +11,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@microsoft/signalr": "^10.0.11",
+    "@microsoft/signalr": "^11.0.0",
     "@scalar/api-reference-react": "^0.9.88",
     "@sentry/react": "^11.11.0",
     "@tanstack/react-query": "^5.106.1",
