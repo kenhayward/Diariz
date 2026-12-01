@@ -24,7 +24,7 @@
     <!-- Pin a patched System.IO.Packaging (OpenXml pulls a transitive 8.0.0 with a high-severity advisory). -->
     <PackageReference Include="System.IO.Packaging" Version="10.0.14" />
     <PackageReference Include="MailKit" Version="4.18.2" />
-    <PackageReference Include="MimeKit" Version="4.18.2" />
+    <PackageReference Include="MimeKit" Version="5.0.0" />
     <!-- Transitive override: MimeKit 4.18.1 (the latest) asks for System.Security.Cryptography.Pkcs 10.0.0,
          which is vulnerable to CVE-2026-70162 and CVE-2026-84008 (.NET denial of service, both fixed in
          10.0.13). Drop this once MimeKit's own dependency is at or above the patched version. -->
