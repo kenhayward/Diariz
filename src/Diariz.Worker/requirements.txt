@@ -39,4 +39,4 @@ requests==2.34.2
 
 # Optional error + performance reporting (GlitchTip / Sentry-compatible). Imported lazily and only
 # when SENTRY_DSN is set, so it costs nothing on deployments that do not use it.
-sentry-sdk==2.74.0
+sentry-sdk==3.0.1
