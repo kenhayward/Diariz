@@ -23,7 +23,7 @@
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.154.0" />
     <!-- Pin a patched System.IO.Packaging (OpenXml pulls a transitive 8.0.0 with a high-severity advisory). -->
     <PackageReference Include="System.IO.Packaging" Version="10.0.14" />
-    <PackageReference Include="MailKit" Version="4.18.2" />
+    <PackageReference Include="MailKit" Version="5.0.0" />
     <PackageReference Include="MimeKit" Version="4.18.2" />
     <!-- Transitive override: MimeKit 4.18.1 (the latest) asks for System.Security.Cryptography.Pkcs 10.0.0,
          which is vulnerable to CVE-2026-70162 and CVE-2026-84008 (.NET denial of service, both fixed in
