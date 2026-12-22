@@ -30,7 +30,7 @@
          10.0.13). Drop this once MimeKit's own dependency is at or above the patched version. -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.14" />
-    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.14" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.14" />
     <!-- Official MCP C# SDK ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â hosts the in-process Streamable-HTTP /mcp endpoint (tools/resources/prompts). -->
     <PackageReference Include="ModelContextProtocol.AspNetCore" Version="1.4.1" />
